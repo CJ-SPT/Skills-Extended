@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Configurations>Debug;Release;BETA</Configurations>
+    <Configurations>Debug;Release;BETA;Release-Fika</Configurations>
     <IsPackable>false</IsPackable>
     <!-- Always refresh archives when Build Solution is used in Visual Studio. -->
     <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Server\SkillsExtended.Server\SkillsExtended.Server.csproj" ReferenceOutputAssembly="false" Private="false" />
-    <ProjectReference Include="..\Client\SkillsExtended.Client.Fika\SkillsExtended.Client.Fika.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Condition="'$(Configuration)' == 'Release-Fika'" Include="..\Client\SkillsExtended.Client.Fika\SkillsExtended.Client.Fika.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <Target Name="PackageSkillsExtendedSolution" AfterTargets="Build"
@@ -18,7 +18,7 @@
          Preserve BETA's project mappings, but label archives with the solution configuration. -->
     <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
              Targets="PackageSkillsExtendedMod"
-             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework);SkillsExtendedPackageConfiguration=$(Configuration);SkillsExtendedPackageOutputDir=$(SkillsExtendedPackageOutputDir)"
+             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework);SkillsExtendedPackageConfiguration=$(SkillsExtendedPackageConfiguration);SkillsExtendedPackageOutputDir=$(SkillsExtendedPackageOutputDir)"
              RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)" />
   </Target>
 </Project>

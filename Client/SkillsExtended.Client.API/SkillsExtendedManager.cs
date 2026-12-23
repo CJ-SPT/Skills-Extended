@@ -1,157 +1,157 @@
-﻿using EFT;
+using EFT;
 using EFT.HealthSystem;
 using SkillsExtended.Config;
 using SkillsExtended.Extensions;
 
 namespace SkillsExtended;
 
-public class SkillsExtendedManager(SkillManager skillManager, SkillsConfig skillData)
+public partial class SkillsExtendedManager(SkillManager skillManager, SkillsConfig skillData)
 {
     #region BUFFS
 
     public readonly SkillManager.FloatBuff FirstAidItemSpeedBuff = new()
     {
-        Id = EBuffId.FirstAidHealingSpeed,
+        Id = ExtendedBuffId.FirstAidHealingSpeed,
     };
 
     public readonly SkillManager.LossBuff FirstAidResourceCostBuff = new()
     {
-        Id = EBuffId.FirstAidResourceCost,
+        Id = ExtendedBuffId.FirstAidResourceCost,
     };
 
     public readonly SkillManager.BooleanBuff FirstAidMovementSpeedBuffElite = new()
     {
-        Id = EBuffId.FirstAidMovementSpeedElite,
+        Id = ExtendedBuffId.FirstAidMovementSpeedElite,
         BuffType = SkillManager.EBuffType.Elite,
     };
 
     public readonly SkillManager.FloatBuff FieldMedicineSkillCap = new()
     {
-        Id = EBuffId.FieldMedicineSkillCap,
+        Id = ExtendedBuffId.FieldMedicineSkillCap,
     };
 
     public readonly SkillManager.FloatBuff FieldMedicineDurationBonus = new()
     {
-        Id = EBuffId.FieldMedicineDurationBonus,
+        Id = ExtendedBuffId.FieldMedicineDurationBonus,
     };
 
     public readonly SkillManager.FloatBuff FieldMedicineChanceBonus = new()
     {
-        Id = EBuffId.FieldMedicineChanceBonus,
+        Id = ExtendedBuffId.FieldMedicineChanceBonus,
     };
 
     public readonly SkillManager.FloatBuff UsecArSystemsErgoBuff = new()
     {
-        Id = EBuffId.UsecArSystemsErgo,
+        Id = ExtendedBuffId.UsecArSystemsErgo,
     };
 
     public readonly SkillManager.FloatBuff UsecArSystemsRecoilBuff = new()
     {
-        Id = EBuffId.UsecArSystemsRecoil,
+        Id = ExtendedBuffId.UsecArSystemsRecoil,
     };
 
     public readonly SkillManager.FloatBuff BearAkSystemsErgoBuff = new()
     {
-        Id = EBuffId.BearAkSystemsErgo,
+        Id = ExtendedBuffId.BearAkSystemsErgo,
     };
 
     public readonly SkillManager.FloatBuff BearAkSystemsRecoilBuff = new()
     {
-        Id = EBuffId.BearAkSystemsRecoil,
+        Id = ExtendedBuffId.BearAkSystemsRecoil,
     };
 
     public readonly SkillManager.FloatBuff LockPickingTimeBuff = new()
     {
-        Id = EBuffId.LockpickingTimeIncrease,
+        Id = ExtendedBuffId.LockpickingTimeIncrease,
     };
 
     public readonly SkillManager.FloatBuff LockPickingForgiveness = new()
     {
-        Id = EBuffId.LockpickingForgivenessAngle,
+        Id = ExtendedBuffId.LockpickingForgivenessAngle,
     };
 
     public readonly SkillManager.BooleanBuff LockPickingUseBuffElite = new()
     {
-        Id = EBuffId.LockpickingUseElite,
+        Id = ExtendedBuffId.LockpickingUseElite,
         BuffType = SkillManager.EBuffType.Elite,
     };
 
     public readonly SkillManager.FloatBuff SilentOpsIncMeleeSpeedBuff = new()
     {
-        Id = EBuffId.SilentOpsIncMeleeSpeed,
+        Id = ExtendedBuffId.SilentOpsIncMeleeSpeed,
     };
 
     public readonly SkillManager.FloatBuff SilentOpsReduceVolumeBuff = new()
     {
-        Id = EBuffId.SilentOpsRedVolume,
+        Id = ExtendedBuffId.SilentOpsRedVolume,
     };
 
     public readonly SkillManager.FloatBuff SilentOpsSilencerCostRedBuff = new()
     {
-        Id = EBuffId.SilentOpsSilencerCostRed,
+        Id = ExtendedBuffId.SilentOpsSilencerCostRed,
     };
 
     public readonly SkillManager.FloatBuff StrengthBushSpeedIncBuff = new()
     {
-        Id = EBuffId.StrengthColliderSpeedBuff,
+        Id = ExtendedBuffId.StrengthColliderSpeedBuff,
     };
 
     public readonly SkillManager.BooleanBuff StrengthBushSpeedIncBuffElite = new()
     {
-        Id = EBuffId.StrengthColliderSpeedBuffElite,
+        Id = ExtendedBuffId.StrengthColliderSpeedBuffElite,
         BuffType = SkillManager.EBuffType.Elite,
     };
 
     public readonly SkillManager.FloatBuff ScavCooldownTimeReductionBuff = new()
     {
-        Id = EBuffId.ShadowConnectionsScavCooldownTimeDec,
+        Id = ExtendedBuffId.ShadowConnectionsScavCooldownTimeDec,
     };
 
     public readonly SkillManager.FloatBuff CultistCircleReturnTimeReductionBuff = new()
     {
-        Id = EBuffId.ShadowConnectionsCultistCircleReturnTimeDec,
+        Id = ExtendedBuffId.ShadowConnectionsCultistCircleReturnTimeDec,
     };
 
     public readonly SkillManager.BooleanBuff ScavCooldownTimeReductionEliteBuff = new()
     {
-        Id = EBuffId.ShadowConnectionsScavCooldownTimeElite,
+        Id = ExtendedBuffId.ShadowConnectionsScavCooldownTimeElite,
         BuffType = SkillManager.EBuffType.Elite,
     };
 
     public readonly SkillManager.FloatBuff ScavGenerateAsCultistChance = new()
     {
-        Id = EBuffId.ScavGenerateAsCultistChance,
+        Id = ExtendedBuffId.ScavGenerateAsCultistChance,
     };
 
     public readonly SkillManager.FloatBuff BearRawPowerPraporTraderCostDec = new()
     {
-        Id = EBuffId.BearRawPowerPraporTraderCostDec,
+        Id = ExtendedBuffId.BearRawPowerPraporTraderCostDec,
     };
 
     public readonly SkillManager.FloatBuff BearRawPowerQuestRewardExpInc = new()
     {
-        Id = EBuffId.BearRawPowerQuestRewardExpInc,
+        Id = ExtendedBuffId.BearRawPowerQuestRewardExpInc,
     };
 
     public readonly SkillManager.FloatBuff BearRawPowerAllTraderCostDec = new()
     {
-        Id = EBuffId.BearRawPowerAllTraderCostDec,
+        Id = ExtendedBuffId.BearRawPowerAllTraderCostDec,
         BuffType = SkillManager.EBuffType.Elite,
     };
 
     public readonly SkillManager.FloatBuff UsecNegotiationsPeacekeeperTraderCostDec = new()
     {
-        Id = EBuffId.UsecNegotiationsPeacekeeperTraderCostDec,
+        Id = ExtendedBuffId.UsecNegotiationsPeacekeeperTraderCostDec,
     };
 
     public readonly SkillManager.FloatBuff UsecNegotiationRewardMoneyInc = new()
     {
-        Id = EBuffId.UsecNegotiationRewardMoneyInc,
+        Id = ExtendedBuffId.UsecNegotiationRewardMoneyInc,
     };
 
     public readonly SkillManager.FloatBuff UsecNegotiationsAllTraderCostDec = new()
     {
-        Id = EBuffId.UsecNegotiationsAllTraderCostDec,
+        Id = ExtendedBuffId.UsecNegotiationsAllTraderCostDec,
         BuffType = SkillManager.EBuffType.Elite,
     };
 

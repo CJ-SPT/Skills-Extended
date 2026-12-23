@@ -1,17 +1,10 @@
-﻿using EFT;
+using EFT;
 using EFT.HealthSystem;
 using SkillsExtended.Extensions;
 
 namespace SkillsExtended.Skills.SkillClasses.Physical;
 
-public class VitalitySkill(SkillManager skillManager)
-    : Skill(
-        skillManager,
-        ESkillId.Vitality,
-        ESkillClass.Physical,
-        GetActions(skillManager),
-        GetBuffs(skillManager)
-    )
+public static class VitalitySkill
 {
     internal static SkillManager.SkillAction[] GetActions(SkillManager skillManager)
     {
@@ -19,7 +12,7 @@ public class VitalitySkill(SkillManager skillManager)
         [
             skillManager.DamageTakenAction.Factor(skillManager.Settings.Vitality.DamageTakenAction),
             skillManager
-                .HealthNegativeEffect.Where(effect => effect is IBleeding)
+                .HealthNegativeEffect.Where(effect => effect.TryCast<IBleeding>() != null)
                 .Factor(skillManager.Settings.Vitality.HealthNegativeEffect),
         ];
     }

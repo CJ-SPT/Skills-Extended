@@ -393,7 +393,9 @@
   },
   "Taskperformance": [],
   "Throwing": {
-    "ThrowAction": 0.25
+    "AdditiveThrowSpeedPerLevel": 0.1,
+    "MaxThrowSpeed": 2,
+    "ThrowAction": 1.75
   },
   "TroubleShooting": {
     "EliteAmmoChanceReduceMult": 0.3,

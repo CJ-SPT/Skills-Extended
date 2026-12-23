@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace SkillsExtended.DeveloperTools;
 
-internal sealed class EditorSceneHandles : VisualElement
+internal sealed class EditorSceneHandles
 {
     internal Vector2 Center;
     internal readonly Vector2[] Ends = new Vector2[3];
@@ -15,12 +15,42 @@ internal sealed class EditorSceneHandles : VisualElement
     private readonly Vector2[] _paintedEnds = new Vector2[3];
     private static readonly Color[] AxisColors =
         { new(.95f, .35f, .3f), new(.35f, .95f, .45f), new(.35f, .6f, 1) };
+    internal readonly VisualElement Root = new() { pickingMode = PickingMode.Ignore };
+    private readonly VisualElement[] _lines = new VisualElement[9];
+    private readonly VisualElement _ring = new() { pickingMode = PickingMode.Ignore };
+
     internal EditorSceneHandles()
     {
-        pickingMode = PickingMode.Ignore;
-        style.position = Position.Absolute; style.left = style.top = style.right = style.bottom = 0;
-        generateVisualContent += Draw;
+        Root.style.position = Position.Absolute;
+        Root.style.left = Root.style.top = Root.style.right = Root.style.bottom = 0;
+        Root.style.display = DisplayStyle.None;
+        for (var i = 0; i < _lines.Length; i++)
+        {
+            var line = _lines[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+            line.style.position = Position.Absolute;
+            line.style.height = 3;
+            line.style.backgroundColor = AxisColors[i / 3];
+            Root.Add(line);
+        }
+        var style = _ring.style;
+        style.position = Position.Absolute;
+        style.width = style.height = 96;
+        style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 3;
+        style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = new Color(.85f, .75f, .35f);
+        style.borderTopLeftRadius = style.borderTopRightRadius = style.borderBottomLeftRadius = style.borderBottomRightRadius = 48;
+        Root.Add(_ring);
     }
+
+    private void Line(int index, Vector2 from, Vector2 to)
+    {
+        var delta = to - from;
+        var style = _lines[index].style;
+        style.width = delta.magnitude;
+        style.left = (from.x + to.x - delta.magnitude) / 2;
+        style.top = (from.y + to.y - 3) / 2;
+        style.rotate = new UnityEngine.UIElements.Rotate(new UnityEngine.UIElements.Angle(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg));
+    }
+
     internal void RepaintIfChanged()
     {
         var changed = Active != _paintedActive;
@@ -33,38 +63,23 @@ internal sealed class EditorSceneHandles : VisualElement
         if (!changed) return;
         _paintedActive = Active; _paintedRotate = Rotate; _paintedCenter = Center;
         for (var i = 0; i < 3; i++) _paintedEnds[i] = Ends[i];
-        MarkDirtyRepaint();
-    }
-    private void Draw(MeshGenerationContext ctx)
-    {
+        Root.style.display = Active ? DisplayStyle.Flex : DisplayStyle.None;
         if (!Active) return;
-        var painter = ctx.painter2D;
-        painter.lineWidth = 3;
-        if (Rotate)
+        _ring.style.display = Rotate ? DisplayStyle.Flex : DisplayStyle.None;
+        _ring.style.left = Center.x - 48;
+        _ring.style.top = Center.y - 48;
+        foreach (var line in _lines) line.style.display = Rotate ? DisplayStyle.None : DisplayStyle.Flex;
+        if (Rotate) return;
+        for (var i = 0; i < 3; i++)
         {
-            painter.strokeColor = new Color(.85f, .75f, .35f);
-            painter.BeginPath();
-            for (var i = 0; i <= 64; i++)
-            {
-                var angle = i * Mathf.PI * 2 / 64;
-                var p = Center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 48;
-                if (i == 0) painter.MoveTo(p); else painter.LineTo(p);
-            }
-            painter.Stroke();
-        }
-        else
-        {
-            for (var i = 0; i < 3; i++)
-            {
-                painter.strokeColor = AxisColors[i]; painter.BeginPath(); painter.MoveTo(Center); painter.LineTo(Ends[i]);
-                painter.Stroke();
-                var tangent = (Ends[i] - Center).normalized;
-                var cross = new Vector2(-tangent.y, tangent.x);
-                painter.BeginPath(); painter.MoveTo(Ends[i] - tangent * 9 + cross * 5);
-                painter.LineTo(Ends[i]); painter.LineTo(Ends[i] - tangent * 9 - cross * 5); painter.Stroke();
-            }
+            var tangent = (Ends[i] - Center).normalized;
+            var cross = new Vector2(-tangent.y, tangent.x);
+            Line(i * 3, Center, Ends[i]);
+            Line(i * 3 + 1, Ends[i], Ends[i] - tangent * 9 + cross * 5);
+            Line(i * 3 + 2, Ends[i], Ends[i] - tangent * 9 - cross * 5);
         }
     }
+
     internal int Pick(Vector2 pointer)
     {
         if (!Active) return -1;

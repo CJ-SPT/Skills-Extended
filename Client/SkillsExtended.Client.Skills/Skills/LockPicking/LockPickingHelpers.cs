@@ -15,7 +15,7 @@ public static class LockPickingHelpers
 
     public static bool Supported(WorldInteractiveObject door) =>
         door
-        && door is not KeycardDoor
+        && door.TryCast<KeycardDoor>() == null
         && !string.IsNullOrEmpty(door.KeyId)
         && !string.IsNullOrEmpty(door.Id)
         && !door.Id.StartsWith(SkillsExtended.Signals.SignalsIds.Prefix)
@@ -33,7 +33,7 @@ public static class LockPickingHelpers
     public static IEnumerable<Key> Picks(Player player) =>
         player
             ?.Inventory?.GetPlayerItems(EPlayerItems.Equipment)
-            .OfType<Key>()
+            .Select(entry => entry?.TryCast<Key>()).Where(entry => entry != null)
             .Where(k =>
                 k.TemplateId == PickTemplate
                 && (

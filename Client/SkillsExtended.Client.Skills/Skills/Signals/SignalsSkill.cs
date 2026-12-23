@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using EFT;
 using HarmonyLib;
@@ -14,6 +15,13 @@ public sealed class SignalsSkill
 
     private SignalsSkill(SkillManager manager)
     {
+        if (manager.Skills?.FirstOrDefault(s => s != null && (int)s.Id == SignalsIds.Skill) is { } existing)
+        {
+            Skill = existing;
+            Action = existing.Actions[0];
+            return;
+        }
+
         Config.Skills.SignalsIntelligenceData Rules() =>
             SignalsRuntime.Instance?.Manifest?.Config
             ?? SkillsExtendedPlugin.SkillData?.SignalsIntelligence
@@ -42,7 +50,7 @@ public sealed class SignalsSkill
     }
 
     public void ApplyRaidRules(bool enabled) =>
-        AccessTools.Field(typeof(Skill), "Locked").SetValue(Skill, !enabled);
+        Skill.Locked = !enabled;
 
     public static SignalsSkill Get(SkillManager manager) =>
         Instances.GetValue(manager, m => new SignalsSkill(m));

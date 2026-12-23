@@ -1,8 +1,20 @@
 [
   {
+    "Version": "4.0.0-beta.1",
+    "ReleaseDate": "Development build",
+    "IsLatest": true,
+    "Features": [
+      "Support for SPT 5.0 and the IL2CPP client on EFT build 48982."
+    ],
+    "Improvements": [
+      "The core package includes the server enum declaration. Remove the old client prepatcher when upgrading.",
+      "The optional Skills Extended Fika 2.0.0-beta.1 add-on requires a compatible Fika 3.0.0 or newer build."
+    ]
+  },
+  {
     "Version": "3.1.1",
     "ReleaseDate": "October 2, 2026",
-    "IsLatest": true,
+    "IsLatest": false,
     "Features": [
       "Lock Picking: spool and serrated security pins, false sets, and adjustable tension"
     ],

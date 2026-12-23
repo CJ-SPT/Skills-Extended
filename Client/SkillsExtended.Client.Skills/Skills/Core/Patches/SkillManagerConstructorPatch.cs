@@ -1,159 +1,61 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using EFT;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Core.Patches;
 
 internal class SkillManagerConstructorPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() =>
-        typeof(SkillManager).GetConstructor(
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            null,
-            [],
-            null
-        );
+    protected override MethodBase GetTargetMethod() => typeof(SkillManager).GetConstructor(Type.EmptyTypes);
 
     [PatchPrefix]
     public static void Prefix(SkillManager __instance)
     {
-        __instance.SkillsExtendedManager = new SkillsExtendedManager(
-            __instance,
-            SkillsExtendedPlugin.SkillData
-        );
+        if (SkillsExtendedPlugin.SkillData is { } config)
+            __instance.Attach(config);
     }
 
     [PatchPostfix]
-    public static void Postfix(
-        SkillManager __instance,
-        ref Skill[] ___DisplayList,
-        ref Skill[] ___Skills
-    )
+    public static void Postfix(SkillManager __instance)
     {
-        InitializeNewSkills(__instance, ref ___Skills);
-        ModifyDisplayList(__instance, ref ___DisplayList);
-        LockSkills(__instance);
-        Hacking.HackingSkill.Attach(__instance, ref ___Skills, ref ___DisplayList);
-        Signals.SignalsSkill.Attach(__instance, ref ___Skills, ref ___DisplayList);
-    }
+        var config = SkillsExtendedPlugin.SkillData;
+        if (config == null) return;
+        var manager = __instance;
+        if (manager.Skills == null || manager.DisplayList == null) return;
+        var skills = manager.Skills.ToArray();
+        var display = manager.DisplayList.ToArray();
 
-    /// <summary>
-    ///     Initializes new skills
-    /// </summary>
-    /// <param name = "skillManager">skill manager</param>
-    /// <param name = "skills">skills</param>
-    private static void InitializeNewSkills(SkillManager skillManager, ref Skill[] skills)
-    {
-        skillManager.UsecArsystems ??= new Skill(
-            skillManager,
-            ESkillId.UsecArsystems,
-            ESkillClass.Combat,
-            [],
-            []
-        );
-        skillManager.BearAksystems ??= new Skill(
-            skillManager,
-            ESkillId.BearAksystems,
-            ESkillClass.Combat,
-            [],
-            []
-        );
-        skillManager.UsecNegotiations ??= new Skill(
-            skillManager,
-            ESkillId.UsecNegotiations,
-            ESkillClass.Special,
-            [],
-            []
-        );
-        skillManager.BearRawpower ??= new Skill(
-            skillManager,
-            ESkillId.BearRawpower,
-            ESkillClass.Special,
-            [],
-            []
-        );
-        // SilentOps already belongs to the native list in this EFT version.
-        skills = SkillLists.AddMissing(
-            skills,
-            skillManager.BearRawpower,
-            skillManager.UsecNegotiations,
-            skillManager.SilentOps,
-            skillManager.ProneMovement,
-            skillManager.Lockpicking,
-            skillManager.BearAksystems,
-            skillManager.UsecArsystems
-        );
-    }
+        Skill Ensure(ESkillId id, ESkillClass group, bool enabled, Skill native = null)
+        {
+            var skill = skills.FirstOrDefault(item => item != null && item.Id == id)
+                ?? native
+                ?? new Skill(manager, id, group, Array.Empty<SkillManager.SkillAction>(), Array.Empty<SkillManager.Buff>());
+            skill.Locked = !enabled;
+            return skill;
+        }
 
-    /// <summary>
-    ///     Modifies the display list so we can add new skills
-    /// </summary>
-    /// <param name = "skillManager">skill manager</param>
-    /// <param name = "displayList">display list</param>
-    private static void ModifyDisplayList(SkillManager skillManager, ref Skill[] displayList)
-    {
-        displayList = SkillLists.Insert(
-            displayList,
-            12,
-            skillManager.UsecArsystems,
-            skillManager.BearAksystems,
-            skillManager.Lockpicking,
-            skillManager.ProneMovement,
-            skillManager.SilentOps,
-            skillManager.UsecNegotiations,
-            skillManager.BearRawpower
-        );
-    }
-
-    /// <summary>
-    ///     Locks skills if they are not enabled
-    /// </summary>
-    /// <param name = "skillManager">skill manager</param>
-    private static void LockSkills(SkillManager skillManager)
-    {
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(
-                skillManager.UsecArsystems,
-                !SkillsExtendedPlugin.SkillData.NatoWeapons.Enabled
-            );
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(
-                skillManager.BearAksystems,
-                !SkillsExtendedPlugin.SkillData.EasternWeapons.Enabled
-            );
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(
-                skillManager.Lockpicking,
-                !SkillsExtendedPlugin.SkillData.LockPicking.Enabled
-            );
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(
-                skillManager.FieldMedicine,
-                !SkillsExtendedPlugin.SkillData.FieldMedicine.Enabled
-            );
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(skillManager.FirstAid, !SkillsExtendedPlugin.SkillData.FirstAid.Enabled);
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(
-                skillManager.ProneMovement,
-                !SkillsExtendedPlugin.SkillData.ProneMovement.Enabled
-            );
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(skillManager.SilentOps, !SkillsExtendedPlugin.SkillData.SilentOps.Enabled);
-        AccessTools
-            .Field(typeof(Skill), "Locked")
-            .SetValue(
-                skillManager.Shadowconnections,
-                !SkillsExtendedPlugin.SkillData.ShadowConnections.Enabled
-            );
+        manager.UsecArsystems = Ensure(ESkillId.UsecArsystems, ESkillClass.Combat, config.NatoWeapons.Enabled, manager.UsecArsystems);
+        manager.BearAksystems = Ensure(ESkillId.BearAksystems, ESkillClass.Combat, config.EasternWeapons.Enabled, manager.BearAksystems);
+        manager.UsecNegotiations = Ensure(ESkillId.UsecNegotiations, ESkillClass.Special, config.UsecNegotiations.Enabled, manager.UsecNegotiations);
+        manager.BearRawpower = Ensure(ESkillId.BearRawpower, ESkillClass.Special, config.BearRawPower.Enabled, manager.BearRawpower);
+        manager.Lockpicking = Ensure(ESkillId.Lockpicking, ESkillClass.Practical, config.LockPicking.Enabled, manager.Lockpicking);
+        manager.ProneMovement = Ensure(ESkillId.ProneMovement, ESkillClass.Physical, config.ProneMovement.Enabled, manager.ProneMovement);
+        Skill[] added =
+        [
+            manager.UsecArsystems, manager.BearAksystems, manager.Lockpicking, manager.ProneMovement,
+            Ensure(ESkillId.SilentOps, ESkillClass.Practical, config.SilentOps.Enabled),
+            manager.UsecNegotiations, manager.BearRawpower,
+            Ensure(ESkillId.FirstAid, ESkillClass.Practical, config.FirstAid.Enabled),
+            Ensure(ESkillId.FieldMedicine, ESkillClass.Practical, config.FieldMedicine.Enabled),
+            Ensure(ESkillId.Shadowconnections, ESkillClass.Special, config.ShadowConnections.Enabled),
+        ];
+        skills = SkillLists.AddMissing(skills, added);
+        display = SkillLists.Insert(display, 12, added);
+        Hacking.HackingSkill.Attach(manager, ref skills, ref display);
+        Signals.SignalsSkill.Attach(manager, ref skills, ref display);
+        manager.Skills = skills;
+        manager.DisplayList = display;
     }
 }

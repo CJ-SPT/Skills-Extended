@@ -4,8 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
-using EFT.Console.Core;
-using Newtonsoft.Json;
+using SPTushonka.Reflection.Commands;
 using SkillsExtended.Signals;
 using SkillsExtended.Skills.Hacking;
 using UnityEngine;
@@ -14,16 +13,16 @@ namespace SkillsExtended.Skills.Signals;
 
 public class SignalsAuthoring
 {
-    [ConsoleCommand("signals_editor", "", "Toggle the developer cache placement editor (enable it in settings first)")]
+    [ConsoleCommand("signals_editor", "", description: "Toggle the developer cache placement editor (enable it in settings first)")]
     public static void Editor() => SkillsExtended.DeveloperTools.SkillsDeveloperEditor.ToggleCurrent();
     private static bool _busy;
 
     [ConsoleCommand(
         "signals_capture",
         "",
-        "Capture a disabled exact cache placement at the PMC position"
+        description: "Capture a disabled exact cache placement at the PMC position"
     )]
-    public static void Capture([ConsoleArgument("candidate")] string name) =>
+    public static void Capture(string name = "candidate") =>
         Run(
             async (world, runtime) =>
             {
@@ -62,7 +61,7 @@ public class SignalsAuthoring
                 Directory.CreateDirectory(directory);
                 File.WriteAllText(
                     Path.Combine(directory, p.Id + ".json"),
-                    JsonConvert.SerializeObject(p, Formatting.Indented)
+                    System.Text.Json.JsonSerializer.Serialize(p, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })
                 );
                 ElectronicsRuntime.Notify(
                     LocalizedText.Get("SkillsExtended.SignalsAuthoring.CapturedReviewAndAddItInTheSignalsEditor", p.Id)
@@ -73,7 +72,7 @@ public class SignalsAuthoring
     [ConsoleCommand(
         "signals_validate",
         "",
-        "Resolve configured cache areas on the loaded map and log rejection counts"
+        description: "Resolve configured cache areas on the loaded map and log rejection counts"
     )]
     public static void Validate() =>
         Run(
@@ -104,9 +103,9 @@ public class SignalsAuthoring
     [ConsoleCommand(
         "signals_preview",
         "",
-        "Show the resolved unlootable case for 20 seconds; no rewards or XP"
+        description: "Show the resolved unlootable case for 20 seconds; no rewards or XP"
     )]
-    public static void Preview([ConsoleArgument("")] string id) =>
+    public static void Preview(string id = "") =>
         Run(
             async (world, runtime) =>
             {

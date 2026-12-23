@@ -1,3 +1,4 @@
+global using NativeTask = System.Threading.Tasks.Task;
 // External Unity/EFT adapters only. The linked production loading code controls
 // ordering, task reuse, cancellation, role selection, and failure handling.
 using System.Reflection;
@@ -51,6 +52,7 @@ namespace UnityEngine
 {
     public class Object
     {
+        public T TryCast<T>() where T : class => this as T;
         public bool Destroyed;
         public static implicit operator bool(Object value) => value != null && !value.Destroyed;
         public static void Destroy(Object value) => value.Destroyed = true;
@@ -92,12 +94,12 @@ namespace EFT
         public enum PoolsCategory { Raid }
         public enum AssemblyType { Local }
         public Task LoadBundlesAndCreatePools(PoolsCategory category, AssemblyType type,
-            ResourceKey[] resources, object priority, object progress, CancellationToken cancellation)
+            ICollection<ResourceKey> resources, object priority, object progress, CancellationToken cancellation)
         { Fixture.Preloads++; return Fixture.Assets; }
     }
 }
 namespace Diz.Jobs { public static class JobYieldPriority { public static object Immediate = new(); } }
-namespace SPT.Common.Http
+namespace SPTushonka.Common.Http
 {
     public static class RequestHandler
     {
@@ -117,7 +119,7 @@ namespace HarmonyLib
                 null, parameters, null);
     }
 }
-namespace SPT.Reflection.Patching
+namespace SPTushonka.Reflection.Patching
 {
     public abstract class ModulePatch { protected abstract MethodBase GetTargetMethod(); }
     public class PatchPostfixAttribute : Attribute { }
@@ -184,5 +186,27 @@ namespace Fika.Headless.Classes.GameMode
         public GameWorld GameWorld { get; set; }
         private Task LoadLoot(JsonType.LocationSettings.Location location) => Task.CompletedTask;
         private Task LoadLoot(string unrelatedOverload) => Task.CompletedTask;
+    }
+}
+internal static class TaskAdapter
+{
+    public static Task ToIl2Cpp(this Task task) => task;
+    public static Task AsManaged(this Task task) => task;
+}
+
+namespace Il2CppSystem.Threading
+{
+    public static class CancellationToken
+    {
+        public static System.Threading.CancellationToken None => System.Threading.CancellationToken.None;
+    }
+}
+
+namespace Il2CppSystem.Collections.Generic
+{
+    public interface ICollection<T> : System.Collections.Generic.ICollection<T> { }
+    public class List<T> : System.Collections.Generic.List<T>, ICollection<T>
+    {
+        public TResult Cast<TResult>() => (TResult)(object)this;
     }
 }

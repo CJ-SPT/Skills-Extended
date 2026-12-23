@@ -6,7 +6,7 @@ using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Signals;
 
@@ -16,7 +16,7 @@ public class SignalsInventoryActionPatch : ModulePatch
         AccessTools.Method(
             typeof(ItemUiContext),
             nameof(ItemUiContext.GetItemContextInteractions),
-            new[] { typeof(ItemContext), typeof(Action) }
+            new[] { typeof(ItemContext) }
         );
 
     [PatchPostfix]
@@ -36,20 +36,11 @@ public class SignalsInventoryActionPatch : ModulePatch
             || !SignalsRuntime.Instance
         )
             return;
-        var field = AccessTools.Field(
-            typeof(ContextInteractions<EItemInfoButton>),
-            "_dynamicInteractions"
-        );
-        var actions = (Dictionary<string, DynamicContextInteraction>)field.GetValue(__result);
-        if (actions == null)
-        {
-            actions = new Dictionary<string, DynamicContextInteraction>();
-            field.SetValue(__result, actions);
-        }
-        actions["skills-signals"] = new DynamicContextInteraction(
+        __result.AddDynamicInteraction(
             "skills-signals",
             LocalizedText.Get("SkillsExtended.SignalsInput.OpenReceiver"),
-            () => SignalsRuntime.Instance?.Open(),
+            (Action)(() => SignalsRuntime.Instance?.Open()),
+            null, null,
             null
         );
     }
@@ -61,13 +52,13 @@ public class SignalsAxesPatch : ModulePatch
         AccessTools.Method(typeof(GamePlayerOwner), "TranslateAxes");
 
     [PatchPrefix]
-    private static bool Prefix(GamePlayerOwner __instance, ref float[] __0)
+    private static bool Prefix(GamePlayerOwner __instance, Il2CppStructArray<float> __0)
     {
         var view = SignalsView.Current;
         if (!view || !view.InRaid || !__instance.Player.IsYourPlayer)
             return true;
         var moving = __0.Length >= 2 && (Math.Abs(__0[0]) > .01f || Math.Abs(__0[1]) > .01f);
-        Array.Clear(__0, 0, __0.Length);
+        __0.AsSpan().Clear();
         if (moving)
             view.Close();
         return false;
@@ -99,22 +90,5 @@ public class SignalsCommandsPatch : ModulePatch
             view.Close();
         __result = InputNode.ETranslateResult.BlockAll;
         return false;
-    }
-}
-
-public class SignalsCursorPatch : ModulePatch
-{
-    protected override MethodBase GetTargetMethod() =>
-        AccessTools.Method(typeof(PlayerOwner), nameof(PlayerOwner.ShouldLockCursor));
-
-    [PatchPostfix]
-    private static void Postfix(PlayerOwner __instance, ref ECursorResult __result)
-    {
-        if (
-            SignalsView.Current
-            && SignalsView.Current.InRaid
-            && __instance.Player?.IsYourPlayer == true
-        )
-            __result = ECursorResult.ShowCursor;
     }
 }

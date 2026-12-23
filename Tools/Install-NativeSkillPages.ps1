@@ -1,12 +1,18 @@
 # Install the validated skill pages, original icons, and game-default controls.
-# Close the SPT server and connected game/headless clients yourself before running.
+# Close the SPT server and any clients you plan to update before running.
+param(
+    [string]$TarkovDir = (Join-Path $PSScriptRoot '..\..\..'),
+    [string]$TarkovHeadlessDir
+)
 $ErrorActionPreference = 'Stop'
 $taskRepo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $taskInstalls = @(
-    @{ root = 'F:\SPT 4.1.x'; receipt = 'artifacts\native-icons-defaults-validation-main.json' },
-    @{ root = 'F:\SPT 4.1.x - Headless'; receipt = 'artifacts\native-icons-defaults-validation-headless.json' }
+    @{ root = $TarkovDir; receipt = 'artifacts\native-icons-defaults-validation-main.json' }
+    if ($TarkovHeadlessDir) {
+        @{ root = $TarkovHeadlessDir; receipt = 'artifacts\native-icons-defaults-validation-headless.json' }
+    }
 )
-# Check both installations before changing either one.
+# Check all selected installations before changing any files.
 foreach ($taskInstall in $taskInstalls) {
     $taskRoot = (Resolve-Path -LiteralPath $taskInstall.root).Path
     $taskReceipt = Get-Content -LiteralPath (Join-Path $taskRepo $taskInstall.receipt) -Raw | ConvertFrom-Json

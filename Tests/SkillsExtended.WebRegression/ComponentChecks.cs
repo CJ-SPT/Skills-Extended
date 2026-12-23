@@ -192,20 +192,21 @@ public static class ComponentChecks
             );
 
             var originalLocations = session.Skills.SignalsIntelligence.Placements.Count;
+            var customsIndex = session.Skills.SignalsIntelligence.Placements.FindIndex(p => p.Map == "bigmap" && p.Enabled);
             var woodsIndex = session.Skills.SignalsIntelligence.Placements.FindIndex(p =>
                 p.Map == "woods"
             );
             await renderer.Input(rewards, "location-search", "oninput", "Customs");
             check(
                 !session.Dirty
-                    && renderer.HasHandler(rewards, "location-toggle-0", "onclick")
+                    && renderer.HasHandler(rewards, $"location-toggle-{customsIndex}", "onclick")
                     && !renderer.HasHandler(rewards, $"location-toggle-{woodsIndex}", "onclick"),
                 "Friendly map-name search filters locations without editing the draft"
             );
             await renderer.Input(rewards, "location-search", "oninput", "");
             await renderer.Input(rewards, "location-status", "onchange", "disabled");
             check(
-                !renderer.HasHandler(rewards, "location-toggle-0", "onclick") && !session.Dirty,
+                !renderer.HasHandler(rewards, $"location-toggle-{customsIndex}", "onclick") && !session.Dirty,
                 "Disabled-only filter hides enabled locations without changing their status"
             );
             await renderer.Click(rewards, "location-add-woods");

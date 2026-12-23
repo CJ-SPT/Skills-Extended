@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
+    <SkillsExtendedPackageConfiguration Condition="'$(SkillsExtendedPackageConfiguration)' == '' And '$(Configuration)' == 'Release-Fika'">Release</SkillsExtendedPackageConfiguration>
     <SkillsExtendedPackageConfiguration Condition="'$(SkillsExtendedPackageConfiguration)' == ''">$(Configuration)</SkillsExtendedPackageConfiguration>
     <SkillsExtendedPackageOutputDir Condition="'$(SkillsExtendedPackageOutputDir)' == ''">$(MSBuildThisFileDirectory)artifacts\packages\$(SkillsExtendedPackageConfiguration)\</SkillsExtendedPackageOutputDir>
   </PropertyGroup>
@@ -8,7 +9,6 @@
   <ItemGroup Condition="'$(PackageSkillsExtended)' == 'true' And '$(SkillsExtendedProjectType)' == 'Server'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)Client\SkillsExtended.Client.API\SkillsExtended.Client.API.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)Client\SkillsExtended.Client.Skills\SkillsExtended.Client.Skills.csproj" ReferenceOutputAssembly="false" Private="false" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)Client\SkillsExtended.Client.Prepatch\SkillsExtended.Client.Prepatch.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <!-- Explicit runtime allowlist: never redistribute game, SPT, or NuGet DLLs. -->
@@ -20,18 +20,8 @@
       <SkillsExtendedPackageFile Include="$(TargetDir)SkillsExtended.Common.dll" Condition="'$(DeployCommonDll)' == 'true'">
         <PackageDirectory>BepInEx\plugins\SkillsExtended\</PackageDirectory>
       </SkillsExtendedPackageFile>
-      <SkillsExtendedPackageFile Include="$(ProjectDir)Resources\**\*" Condition="'$(DeployClientResources)' == 'true'">
-        <PackageDirectory>BepInEx\plugins\SkillsExtended\</PackageDirectory>
-      </SkillsExtendedPackageFile>
-    </ItemGroup>
-    <ItemGroup Condition="'$(SkillsExtendedProjectType)' == 'ClientPrepatch'">
-      <SkillsExtendedPackageFile Include="$(TargetPath)">
-        <PackageDirectory>BepInEx\patchers\</PackageDirectory>
-      </SkillsExtendedPackageFile>
-    </ItemGroup>
-    <ItemGroup Condition="'$(MSBuildProjectName)' == 'SkillsExtended.Client.Fika'">
-      <SkillsExtendedPackageFile Include="$(MSBuildThisFileDirectory)Client\SkillsExtended.Client.Skills\Resources\bundles\electronics_ui.bundle">
-        <PackageDirectory>BepInEx\plugins\SkillsExtended\bundles\</PackageDirectory>
+      <SkillsExtendedPackageFile Include="@(SkillsExtendedClientResource)">
+        <PackageDirectory>BepInEx\plugins\SkillsExtended\%(SkillsExtendedClientResource.Folder)</PackageDirectory>
       </SkillsExtendedPackageFile>
     </ItemGroup>
     <ItemGroup Condition="'$(SkillsExtendedProjectType)' == 'Server'">
@@ -63,6 +53,17 @@
     </ItemGroup>
   </Target>
 
+  <!-- Local builds and the ZIP use the same paths and runtime file list. -->
+  <Target Name="DeploySkillsExtended" AfterTargets="PostBuildEvent" DependsOnTargets="GetSkillsExtendedPackageFiles"
+          Condition="'$(DeploySkillsExtended)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(DeployClientPlugin)' == 'true' Or '$(SkillsExtendedProjectType)' == 'Server')">
+    <Copy SourceFiles="@(SkillsExtendedPackageFile)"
+          DestinationFiles="@(SkillsExtendedPackageFile->'$(SkillsExtendedGameDir)%(PackagePath)')" SkipUnchangedFiles="true"
+          Condition="('$(DeployClientPlugin)' == 'true' And Exists('$(SkillsExtendedGameDir)BepInEx')) Or ('$(SkillsExtendedProjectType)' == 'Server' And Exists('$(SkillsExtendedGameDir)SPT_Runtime'))" />
+    <Copy SourceFiles="@(SkillsExtendedPackageFile)"
+          DestinationFiles="@(SkillsExtendedPackageFile->'$(TarkovHeadlessDir)\%(PackagePath)')" SkipUnchangedFiles="true"
+          Condition="'$(DeployClientPlugin)' == 'true' And '$(TarkovHeadlessDir)' != '' And Exists('$(TarkovHeadlessDir)\BepInEx')" />
+  </Target>
+
   <Target Name="PackageSkillsExtendedMod"
           DependsOnTargets="AssignProjectConfiguration;_SplitProjectReferencesByFileExistence;GetSkillsExtendedPackageFiles"
           Condition="'$(PackageSkillsExtended)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(SkillsExtendedProjectType)' == 'Server' Or '$(MSBuildProjectName)' == 'SkillsExtended.Client.Fika')">
@@ -78,7 +79,9 @@
       <_SkillsExtendedPackageName Condition="'$(SkillsExtendedProjectType)' == 'Server'">SkillsExtended</_SkillsExtendedPackageName>
       <_SkillsExtendedPackageName Condition="'$(MSBuildProjectName)' == 'SkillsExtended.Client.Fika'">SkillsExtendedFika</_SkillsExtendedPackageName>
       <_SkillsExtendedPackageStage>$(MSBuildProjectDirectory)\obj\package\$([System.Guid]::NewGuid())\</_SkillsExtendedPackageStage>
-      <_SkillsExtendedPackageZip>$([MSBuild]::NormalizePath('$(SkillsExtendedPackageOutputDir)', '$(_SkillsExtendedPackageName)-$(Version)-$(SkillsExtendedPackageConfiguration).zip'))</_SkillsExtendedPackageZip>
+      <_SkillsExtendedZipSuffix Condition="'$(SkillsExtendedPackageConfiguration)' != 'Release'">-$(SkillsExtendedPackageConfiguration)</_SkillsExtendedZipSuffix>
+      <_SkillsExtendedZipFileName>$(_SkillsExtendedPackageName)-$(Version)$(_SkillsExtendedZipSuffix).zip</_SkillsExtendedZipFileName>
+      <_SkillsExtendedPackageZip>$([MSBuild]::NormalizePath('$(SkillsExtendedPackageOutputDir)', '$(_SkillsExtendedZipFileName)'))</_SkillsExtendedPackageZip>
     </PropertyGroup>
     <Error Condition="!Exists('%(SkillsExtendedPackageFile.Identity)')" Text="Missing package input: %(SkillsExtendedPackageFile.Identity). Build all project references before packaging." />
     <Copy SourceFiles="@(SkillsExtendedPackageFile)"
@@ -86,7 +89,13 @@
     <MakeDir Directories="$(SkillsExtendedPackageOutputDir)" />
     <ZipDirectory SourceDirectory="$(_SkillsExtendedPackageStage)" DestinationFile="$(_SkillsExtendedPackageZip)" Overwrite="true" />
     <RemoveDir Directories="$(_SkillsExtendedPackageStage)" />
-    <Message Importance="high" Text="SPT mod package: $(_SkillsExtendedPackageZip)" />
+    <ItemGroup>
+      <SkillsZipCopy Include="$(TargetDir)$(_SkillsExtendedZipFileName)" />
+      <SkillsZipCopy Include="$(MSBuildThisFileDirectory)release\$(_SkillsExtendedZipFileName)"
+                     Condition="'$(SkillsExtendedPackageConfiguration)' == 'Release'" />
+    </ItemGroup>
+    <Copy SourceFiles="$(_SkillsExtendedPackageZip)" DestinationFiles="%(SkillsZipCopy.Identity)" />
+    <Message Importance="high" Text="Mod ZIP -&gt; %(SkillsZipCopy.Identity)" />
   </Target>
 </Project>
 

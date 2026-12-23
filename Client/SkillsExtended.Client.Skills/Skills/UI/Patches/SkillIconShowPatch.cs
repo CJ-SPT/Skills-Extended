@@ -1,107 +1,47 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using UnityEngine;
-using UnityEngine.UI;
+using SkillsExtended.Hacking;
+using SkillsExtended.Signals;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.UI.Patches;
 
 public class SkillIconShowPatch : ModulePatch
 {
-    private static GameObject rootObject;
-    private static Dictionary<EBuffId, Sprite> _buffSprites = new() { };
-    private static Sprite _hackingSprite;
-    private static bool _hackingIconLoaded;
-
-    protected override MethodBase GetTargetMethod()
-    {
-        return AccessTools.Method(typeof(SkillIcon), nameof(SkillIcon.Show));
-    }
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.Method(typeof(SkillIcon), nameof(SkillIcon.Show));
 
     [PatchPostfix]
-    private static void Postfix(SkillIcon __instance, Skill skill, Image ____icon)
+    private static void Postfix(SkillIcon __instance, Skill skill)
     {
-        if ((byte)skill.Id == SkillsExtended.Signals.SignalsIds.Skill)
-        {
-            ____icon.sprite = Signals.SignalsAssets.Icon();
+        var image = __instance._icon;
+        if (!image || skill == null)
             return;
-        }
-        if ((byte)skill.Id == SkillsExtended.Hacking.HackingIds.Skill)
+
+        var fileName = skill.Id switch
         {
-            var icon = LoadHackingIcon();
-            if (icon)
-            {
-                ____icon.sprite = icon;
-            }
+            (ESkillId)SignalsIds.Skill => "SignalsSkillIcon.png",
+            (ESkillId)HackingIds.Skill => "HackingSkillIcon.png",
+            _ when image.sprite => null,
+            ESkillId.BearRawpower => "Skill_BearRawPower.png",
+            ESkillId.BearAksystems => "Skill_EasternRifle.png",
+            ESkillId.UsecArsystems => "Skill_NatoRifle.png",
+            ESkillId.FieldMedicine => "Skill_FieldMedicine.png",
+            ESkillId.FirstAid => "Skill_FirstAid.png",
+            ESkillId.Lockpicking => "Skill_Lockpicking.png",
+            ESkillId.ProneMovement => "Skill_ProneMovement.png",
+            ESkillId.Shadowconnections => "Skill_ShadowConnections.png",
+            ESkillId.SilentOps => "Skill_SilentOps.png",
+            ESkillId.UsecNegotiations => "Skill_UsecNegotiations.png",
+            _ => null,
+        };
+
+        if (fileName == null)
             return;
-        }
-
-        if (rootObject is null)
-        {
-            LoadBundle();
-        }
-
-        try
-        {
-            if (____icon.sprite is null)
-            {
-                ____icon.sprite = rootObject.GetComponentInChildren<SpriteRenderer>().sprite;
-            }
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-            throw;
-        }
-    }
-
-    private static Sprite LoadHackingIcon()
-    {
-        if (_hackingIconLoaded)
-            return _hackingSprite;
-
-        _hackingIconLoaded = true;
-        Texture2D texture = null;
-        try
-        {
-            var directory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            var bytes = File.ReadAllBytes(
-                Path.Combine(directory, "Images", "HackingSkillIcon.png")
-            );
-            texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
-            {
-                name = "Hacking skill icon",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-            };
-            if (!texture.LoadImage(bytes, true))
-                throw new InvalidDataException("Could not decode HackingSkillIcon.png");
-            _hackingSprite = Sprite.Create(
-                texture,
-                new Rect(0, 0, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f)
-            );
-        }
-        catch (Exception ex)
-        {
-            if (texture)
-                UnityEngine.Object.Destroy(texture);
-            SkillsExtendedPlugin.Log.LogError("Could not load Hacking skill icon: " + ex.Message);
-        }
-        return _hackingSprite;
-    }
-
-    private static void LoadBundle()
-    {
-        var directory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-        var fullPath = Path.Combine(directory, "bundles", "skill_images.bundle");
-        var assetBundle = AssetBundle.LoadFromFile(fullPath);
-        rootObject = (GameObject)assetBundle.LoadAssetWithSubAssets("skill_images").First();
+        var icon = SkillIcons.Load(fileName);
+        if (icon)
+            image.sprite = icon;
     }
 }

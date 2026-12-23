@@ -5,7 +5,7 @@ using EFT;
 using HarmonyLib;
 using JsonType;
 using SkillsExtended.Skills.Signals;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtendedFika;
 
@@ -27,5 +27,5 @@ internal sealed class SignalsHeadlessLootPatch : ModulePatch
 
     [PatchPostfix]
     private static void Postfix(object __instance, ref Task __result) =>
-        __result = SignalsRuntime.CompleteLoot(__result, (GameWorld)_world.GetValue(__instance));
+        __result = SignalsRuntime.CompleteLoot(__result, (GameWorld)_world.GetValue(__instance)!);
 }

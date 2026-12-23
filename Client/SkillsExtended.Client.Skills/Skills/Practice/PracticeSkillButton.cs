@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace SkillsExtended.Skills.Practice;
 
-internal sealed class PracticeSkillButton : MonoBehaviour
+internal sealed class PracticeSkillButton(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private Skill _skill;
     private SkillsScreen _screen;
@@ -89,7 +89,7 @@ internal sealed class PracticeSkillButton : MonoBehaviour
     }
 }
 
-internal sealed class PracticeGridSpacing : MonoBehaviour
+internal sealed class PracticeGridSpacing(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private GridLayoutGroup _grid;
     private Vector2 _spacing;

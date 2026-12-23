@@ -1,17 +1,10 @@
-﻿using System;
+using System;
 using EFT;
 using SkillsExtended.Extensions;
 
 namespace SkillsExtended.Skills.SkillClasses.Physical;
 
-public class HealthSkill(SkillManager skillManager)
-    : Skill(
-        skillManager,
-        ESkillId.Health,
-        ESkillClass.Physical,
-        GetActions(skillManager),
-        GetBuffs(skillManager)
-    )
+public static class HealthSkill
 {
     private static readonly ESkillId[] SkillsRelatedToHealth =
     [

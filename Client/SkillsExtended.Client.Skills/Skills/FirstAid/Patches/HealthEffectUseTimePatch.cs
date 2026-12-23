@@ -1,8 +1,9 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
+using EFT.HealthSystem;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.FirstAid.Patches;
 
@@ -10,32 +11,28 @@ internal class HealthEffectUseTimePatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return AccessTools.PropertyGetter(
-            typeof(HealthEffectsComponent),
-            nameof(HealthEffectsComponent.UseTime)
-        );
+        return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.DoMedEffect));
     }
 
     [PatchPostfix]
-    public static void PostFix(ref float __result, HealthEffectsComponent __instance)
+    public static void PostFix(Item item, IHealthEffect __result)
     {
-        var firstAid = SkillsExtendedPlugin.SkillData.FirstAid;
+        // UseTimeFor is inlined in DoMedEffect. Adjust just this treatment,
+        // including the body-part multiplier, without changing the shared template.
+        var effect = __result?.TryCast<ActiveHealthController.MedEffect>();
+        if (effect == null || effect.WorkStateTime <= 0) return;
+        var delta = effect.WorkStateTime * SpeedBonus(item);
+        if (delta <= 0) return;
+        effect.WorkStateTime -= delta;
+        effect.WholeTime -= delta;
+    }
 
-        if (!firstAid.Enabled)
-        {
-            return;
-        }
-
-        // Headless hosts have no local player. Medical effects belong to the
-        // inventory owner, whose skills also drive the resource-cost patch.
-        if (__instance?.Item?.Owner is not InventoryController inventory
-            || inventory.Profile?.SkillsInfo is not SkillManager skillManager
-            || skillManager.SkillsExtendedManager == null)
-        {
-            return;
-        }
-
-        __result *= 1f - skillManager.SkillsExtendedManager.FirstAidItemSpeedBuff;
+    internal static float SpeedBonus(Item item)
+    {
+        if (!SkillsExtendedPlugin.SkillData.FirstAid.Enabled) return 0;
+        // On headless hosts the owner can differ from the local player.
+        var manager = item?.Owner?.TryCast<InventoryController>()?.Profile?.SkillsInfo?.TryCast<SkillManager>();
+        return manager?.SkillsExtendedManager?.FirstAidItemSpeedBuff?.Value ?? 0;
     }
 }
 
@@ -52,20 +49,6 @@ internal class SpawnPatch : ModulePatch
     [PatchPrefix]
     public static void PreFix(Player.MedsController __instance, ref float animationSpeed)
     {
-        var firstAid = SkillsExtendedPlugin.SkillData.FirstAid;
-
-        if (!firstAid.Enabled)
-        {
-            return;
-        }
-
-        if (__instance?.Item?.Owner is not InventoryController inventory
-            || inventory.Profile?.SkillsInfo is not SkillManager skillManager
-            || skillManager.SkillsExtendedManager == null)
-        {
-            return;
-        }
-
-        animationSpeed *= 1f + skillManager.SkillsExtendedManager.FirstAidItemSpeedBuff;
+        animationSpeed *= 1f + HealthEffectUseTimePatch.SpeedBonus(__instance?.Item);
     }
 }

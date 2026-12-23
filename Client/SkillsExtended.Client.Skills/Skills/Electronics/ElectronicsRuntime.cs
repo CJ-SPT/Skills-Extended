@@ -12,12 +12,12 @@ using EFT.UI;
 using HarmonyLib;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Hacking;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.Hacking;
 
-public sealed class ElectronicsRuntime : MonoBehaviour
+public sealed class ElectronicsRuntime(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     public static ElectronicsRuntime Instance { get; private set; }
 
@@ -77,7 +77,7 @@ public sealed class ElectronicsRuntime : MonoBehaviour
         Math.Max(0, Config.AttemptsPerDoor - (_failures.TryGetValue(door, out var n) ? n : 0));
 
     public Player FindPlayer(string actor) =>
-        World?.RegisteredPlayers.OfType<Player>().FirstOrDefault(p => p.ProfileId == actor);
+        World?.RegisteredPlayers.Select(entry => entry?.TryCast<Player>()).Where(entry => entry != null).FirstOrDefault(p => p.ProfileId == actor);
 
     public string Eligibility(Player player, KeycardDoor door, bool starting)
     {
@@ -413,7 +413,7 @@ public sealed class ElectronicsRuntime : MonoBehaviour
             return;
         }
 
-        foreach (var player in World.RegisteredPlayers.OfType<Player>())
+        foreach (var player in World.RegisteredPlayers.Select(entry => entry?.TryCast<Player>()).Where(entry => entry != null))
         {
             if (!_subscribed.ContainsKey(player.ProfileId))
             {
@@ -541,7 +541,7 @@ public class ElectronicsKeycardPatch : ModulePatch
                         ? LocalizedText.Get("SkillsExtended.ElectronicsRuntime.HackWithPdaAttempts", (tier.Name is "Standard" or "Secure" or "Hardened" ? LocalizedText.Get("SkillsExtended.Hacking.Tier." + tier.Name) : tier.Name), remaining)
                         : LocalizedText.Get("SkillsExtended.ElectronicsRuntime.HackWithPda", error),
                 Disabled = error != null,
-                Action = () => runtime.Begin(owner, door),
+                Action = (System.Action)(() => runtime.Begin(owner, door)),
             }
         );
         if (error == null)

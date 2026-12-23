@@ -10,6 +10,13 @@ namespace UnityEngine
     {
         public static implicit operator bool(Object value) => value is not null;
     }
+    public class Material : Object;
+    public class Texture2D : Object;
+    public static class Resources
+    {
+        public static Object[] Loaded = [];
+        public static T[] FindObjectsOfTypeAll<T>() => Loaded.OfType<T>().ToArray();
+    }
     public class Component : Object
     {
         public GameObject gameObject;
@@ -21,7 +28,11 @@ namespace UnityEngine
             gameObject.Descendants().Where(g => includeInactive || g.activeInHierarchy).SelectMany(g => g.Components).OfType<T>().ToArray();
         public T GetComponentInChildren<T>() where T : Component => GetComponentsInChildren<T>().FirstOrDefault();
     }
-    public class MonoBehaviour : Component;
+    public class MonoBehaviour : Component
+    {
+        public MonoBehaviour() { }
+        public MonoBehaviour(IntPtr pointer) { }
+    }
     public class Transform : Component
     {
         public Transform Parent;
@@ -44,9 +55,12 @@ namespace UnityEngine
         public bool activeSelf = true;
         public bool activeInHierarchy => activeSelf && (transform.Parent?.gameObject.activeInHierarchy ?? true);
         public GameObject() { transform = new() { gameObject = this }; Components.Add(transform); }
-        public T AddComponent<T>() where T : Component, new()
+        public T AddComponent<T>() where T : Component
         {
-            var component = new T { gameObject = this };
+            var component = typeof(T).GetConstructor([typeof(IntPtr)]) != null
+                ? (T)Activator.CreateInstance(typeof(T), IntPtr.Zero)
+                : Activator.CreateInstance<T>();
+            component.gameObject = this;
             Components.Add(component);
             Invoke(component, "Awake");
             return component;
@@ -79,8 +93,13 @@ namespace UnityEngine.UI
 }
 namespace TMPro
 {
-    public class TMP_FontAsset : UnityEngine.Object;
-    public class TMP_Text : Component { public TMP_FontAsset font = new(); }
+    public class TMP_FontAsset : UnityEngine.Object
+    {
+        public string name = "";
+        public Material material = new();
+        public Texture2D[] atlasTextures = [new()];
+    }
+    public class TMP_Text : Component { public TMP_FontAsset font = new(); public Material fontSharedMaterial; }
     public static class TMP_Settings { public static TMP_FontAsset defaultFontAsset = new(); }
 }
 namespace EFT
@@ -104,7 +123,7 @@ namespace EFT.InputSystem
 {
     public class InputNode { public enum ETranslateResult { Ignore, BlockAll } }
 }
-namespace SPT.Reflection.Patching
+namespace SPTushonka.Reflection.Patching
 {
     public abstract class ModulePatch { protected abstract MethodBase GetTargetMethod(); }
     public class PatchPrefixAttribute : Attribute;

@@ -1,18 +1,11 @@
-﻿using EFT;
+using EFT;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Extensions;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.SkillClasses.Physical;
 
-public class StrengthSkill(SkillManager skillManager)
-    : Skill(
-        skillManager,
-        ESkillId.Strength,
-        ESkillClass.Physical,
-        GetActions(skillManager),
-        GetBuffs(skillManager)
-    )
+public static class StrengthSkill
 {
     private static readonly StrengthData Data = SkillsExtendedPlugin.SkillData.Strength;
 

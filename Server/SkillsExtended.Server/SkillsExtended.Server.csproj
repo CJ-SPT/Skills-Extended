@@ -7,8 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SPTarkov.Reflection" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.Server.Core" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.Server.Web" Version="4.1.0" />
+    <PackageReference Include="SPTushonka.Reflection" Version="$(SptServerPackageVersion)" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="$(SptServerPackageVersion)" />
+    <PackageReference Include="SPTushonka.Server.Web" Version="$(SptServerPackageVersion)" />
   </ItemGroup>
 </Project>

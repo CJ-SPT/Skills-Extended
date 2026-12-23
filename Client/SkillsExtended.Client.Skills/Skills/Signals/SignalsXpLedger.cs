@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Newtonsoft.Json;
 
 namespace SkillsExtended.Skills.Signals;
 
@@ -18,7 +17,7 @@ internal static class SignalsXpLedger
         if (_totals == null)
         {
             _totals = File.Exists(FilePath)
-                ? JsonConvert.DeserializeObject<Dictionary<string, float>>(
+                ? SkillsExtended.Helpers.ConfigurationJson.Deserialize<Dictionary<string, float>>(
                     File.ReadAllText(FilePath)
                 )
                 : new Dictionary<string, float>();
@@ -39,7 +38,7 @@ internal static class SignalsXpLedger
         var temporary = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, JsonConvert.SerializeObject(next));
+            File.WriteAllText(temporary, SkillsExtended.Helpers.ConfigurationJson.Serialize(next));
             if (File.Exists(FilePath))
                 File.Replace(temporary, FilePath, null);
             else

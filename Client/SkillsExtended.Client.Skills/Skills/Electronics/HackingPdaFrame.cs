@@ -126,7 +126,7 @@ internal static class HackingPdaFrame
         );
         face.raycastTarget = true;
         var button = face.gameObject.AddComponent<Button>();
-        button.targetGraphic = face;
+        button.targetGraphic = face.HitTarget;
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         button.onClick.AddListener(() => exit());
         Label(face.transform, LocalizedText.Get("SkillsExtended.HackingPdaFrame.ExitEsc"), 0, 0, 62, 82, 13, font).alignment =
@@ -146,7 +146,7 @@ internal static class HackingPdaFrame
         float h
     )
     {
-        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        var rect = (RectTransform)new GameObject(name, Il2CppType.Of<RectTransform>()).transform;
         rect.SetParent(parent, false);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
         rect.anchoredPosition = new Vector2(x, -y);
@@ -167,7 +167,7 @@ internal static class HackingPdaFrame
         float bevel = 1
     )
     {
-        var face = Rect(parent, name, x, y, w, h).gameObject.AddComponent<PdaSurface>();
+        var face = Rect(parent, name, x, y, w, h).gameObject.AddMesh<PdaSurface>();
         face.Top = top;
         face.Bottom = bottom;
         face.Edge = new Color(.25f, .31f, .31f);
@@ -204,7 +204,7 @@ internal static class HackingPdaFrame
     )
     {
         var label = Rect(parent, text, x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
-        label.font = font;
+        PdaFont.Assign(label, font);
         label.text = text;
         label.fontSize = size;
         label.color = new Color(.82f, .88f, .86f);

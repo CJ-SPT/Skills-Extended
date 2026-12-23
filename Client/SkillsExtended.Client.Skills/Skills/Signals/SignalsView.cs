@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using EFT;
-using EFT.Console.Core;
+using SPTushonka.Reflection.Commands;
 using EFT.UI;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Signals;
@@ -12,7 +12,7 @@ using UnityEngine.UI;
 
 namespace SkillsExtended.Skills.Signals;
 
-public sealed partial class SignalsView : MonoBehaviour
+public sealed partial class SignalsView(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     public static SignalsView Current { get; private set; }
     public bool InRaid => _runtime;
@@ -274,7 +274,7 @@ public sealed partial class SignalsView : MonoBehaviour
 
 public class SignalsConsoleCommands
 {
-    [ConsoleCommand("signals", "", "Receiver practice: skill level (0–51), seed")]
-    public static void Practice([ConsoleArgument(0)] int level, [ConsoleArgument(1)] int seed) =>
+    [ConsoleCommand("signals", "", description: "Receiver practice: skill level (0–51), seed")]
+    public static void Practice(int level = 0, int seed = 1) =>
         SignalsView.Practice(level, seed);
 }

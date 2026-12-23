@@ -28,6 +28,7 @@ if (args.Contains("--guides-only"))
     Console.WriteLine($"Guides and protected web routes: {checks} checks passed.");
     return;
 }
+DatabaseImportChecks.Run(Check);
 var store = new ConfigStore(source, new ConfigFiles());
 var shipped = await store.ReadSnapshotAsync();
 await AssistanceWebChecks.Run(source, Check);
@@ -152,7 +153,7 @@ Check(
     allowedAttempt.Board != null
         && string.IsNullOrEmpty(allowedAttempt.Error)
         && blockedAttempt.Board == null
-        && blockedAttempt.Error.Contains("locked out"),
+        && SkillsExtended.LocalizedText.Resolve(blockedAttempt.Error).Contains("locked out"),
     "Hacking authority permits the configured 25th attempt and locks out the next one"
 );
 Check(
@@ -176,12 +177,12 @@ Check(
     "Each signal theme has twenty distinct reward templates"
 );
 Check(
-    shipped.Skills.SignalsIntelligence.Placements.All(p => p.SearchRadius == 10),
-    "All shipped signal areas use a ten metre search radius"
+    shipped.Skills.SignalsIntelligence.Placements.All(p => p.SearchRadius == 0),
+    "Shipped signal caches use the authored positions"
 );
 editor.Skills.SignalsIntelligence.Placements[0].SearchRadius = 25;
 Check(
-    editor.Dirty && shipped.Skills.SignalsIntelligence.Placements[0].SearchRadius == 10,
+    editor.Dirty && shipped.Skills.SignalsIntelligence.Placements[0].SearchRadius == 0,
     "Signal radius edits remain in isolated draft"
 );
 Check(ConfigRules.Validate(editor.Skills).Count == 0, "Signal radius upper bound accepted");

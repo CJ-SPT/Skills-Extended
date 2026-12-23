@@ -12,13 +12,15 @@ For configuration editing, profile tools, and offline page/layout checks, see
 Run from the repository root:
 
 ```powershell
+dotnet build 'Skills Extended.sln' -c Release -p:DeploySkillsExtended=false
+dotnet run --project Tests/SkillsExtended.DeveloperEditorTests -c Release -p:DeploySkillsExtended=false -p:PackageSkillsExtended=false
+dotnet run --project Tests/SkillsExtended.WebRegression -c Release -p:DeploySkillsExtended=false -p:PackageSkillsExtended=false
 dotnet run --project Tests/SkillsExtended.PracticeTests -c Release -p:DeploySkillsExtended=false -p:PackageSkillsExtended=false
 dotnet run --project Tests/SkillsExtended.SignalsLoadingTests -c Release -p:DeploySkillsExtended=false -p:PackageSkillsExtended=false
 dotnet run --project Tests/SkillsExtended.SignalsInventoryTests -c Release -p:DeploySkillsExtended=false -p:PackageSkillsExtended=false
 & ./Tests/SkillsExtended.ElectronicsTests/Run-SerializationChecks.ps1
 dotnet run --project Tests/SkillsExtended.LockPickingTests -c Release -p:DeploySkillsExtended=false -p:PackageSkillsExtended=false
 dotnet run --project Tests/SkillsExtended.Regression -c Release -p:DeploySkillsExtended=false
-dotnet build 'Skills Extended.sln' -c Release -p:DeploySkillsExtended=false -p:FikaAssemblyPath='C:\path\to\Fika.Core.dll'
 ```
 
 Practice checks execute the production Skills-screen button bindings and input
@@ -48,29 +50,25 @@ hunts and unsupported maps. Serialization checks also inspect the installed
 installation outside the default sibling directory. Live loading and shared cache
 interaction still require a manual Woods/Customs retest in each hosting mode.
 
-Signals inventory checks use the installed game's actual descriptors and native
-binary codec. They reproduce the abstract-component JSON failure, then roundtrip
-nested resource, medical and key components, grid/slot identities and updated loot
-state through the existing inventory string envelope. Every host and peer needs
-matching client binaries for the native inventory payload. Set `SKILLS_EFT_ROOT`
-to test a separate installation; `SignalsGameRoot` overrides build references.
-Loading checks also verify repeated identical failed snapshots are diagnosed once
-and that a changed inventory can recover. These checks do not start the game.
+The Signals inventory CLI checks the native codec signatures and item descriptors
+in the GameLibs reference assembly. To exercise actual IL2CPP objects, install a
+Debug build and run `skills_inventory_check` in the game console. This checks
+resource, medical and key components, nested slots and grids, and updated loot.
+Use matching host and peer versions for native inventory payloads.
 
-The Electronics script prepares an isolated server enum fixture under artifacts;
-it does not modify installed assemblies. The suite covers seeded graphs at levels 0/25/51, defenses, utilities,
-turn ordering, XP/attempt authority, profile initialization, and ID 200 round trips
-through the installed client's enum converter and the actual server profile model.
-It also exercises the production client configuration reader with the installed
-Newtonsoft assembly: full, partial, legacy, customized and explicitly empty
-collections must load without appending built-in defaults. Add `-- --installed-config`
-to validate the installed configuration read-only.
-Electronics still requires in-raid input, sound, outcome and multiplayer acceptance.
+The Electronics script uses an isolated copy of the SPT server assembly under
+`artifacts/tests` to test the enum declarations and real profile serialization.
+It checks IL2CPP metadata under `BepInEx/interop` in the local SPT installation.
+Use `-TarkovDir` to select another installation and `-InstalledConfig` to validate
+its SkillsConfig.json read-only. The suite also covers seeded graphs at levels
+0/25/51, defenses, utilities, turn ordering, XP, profile initialization and the
+production client configuration reader. Input, audio and multiplayer still
+require a live test.
 
-The solution uses the installed game's managed and dumped assemblies. Fika defaults
-to `BepInEx/plugins/Fika/Fika.Core.dll`; use `FikaAssemblyPath` for a separate reference
-copy when Fika is not installed. The Fika integration is only deployed when Fika is
-installed, and all deployment targets honor `DeploySkillsExtended=false`.
+The standalone solution restores client and server dependencies from NuGet.
+Use `-c Release-Fika` to compile the optional add-on with the installed
+`Fika.Core.dll`, a copy in `artifacts/references`, or an explicit
+`-p:FikaAssemblyPath="C:/path/to/Fika.Core.dll"`.
 
 The executable regression suite links the production patch source and configuration.
 Small substitutes supply the external game/server APIs; no game, server, profile, or
@@ -102,6 +100,15 @@ Coverage includes:
 - Prone volume preserving the original baseline and other actors' sound.
 - Door volume for local, remote and unattributed interactions.
 - Strength obstacle entry/exit, stale elite restrictions, and disabled/nonlocal actors.
+
+## Client startup
+
+A Debug build runs an in-memory round trip with EFT's native skill descriptor.
+Check `BepInEx/LogOutput.log` for the message confirming profile serialization for
+Strength, Hacking and Signals Intelligence. This test never opens a player save.
+Verify that the game loads the Skills icons and gets past
+`/client/seasonal-perks/list` to the main menu. Those steps exercise EFT's own
+enum reflection and JSON converters in addition to the profile lookup tables.
 
 ## In-game acceptance still required
 

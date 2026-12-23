@@ -1,8 +1,8 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using HarmonyLib;
 using SkillsExtended.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.FieldMedicine.Patches;
@@ -11,19 +11,19 @@ public class AbstractSkillClassSummaryLevelPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return AccessTools.PropertyGetter(typeof(Skill), nameof(Skill.SummaryLevel));
+        return AccessTools.PropertyGetter(typeof(BaseSkill), nameof(BaseSkill.SummaryLevel));
     }
 
     [PatchPrefix]
-    public static bool Prefix(Skill __instance, ref int __result)
+    public static bool Prefix(BaseSkill __instance, ref int __result)
     {
         if (!SkillsExtendedPlugin.SkillData.FieldMedicine.Enabled)
         {
             return true;
         }
 
-        var skillManager = GameUtils.GetSkillManager();
-        if (skillManager == null)
+        var skillManager = __instance.TryCast<Skill>()?.SkillManager;
+        if (skillManager?.SkillsExtendedManager == null)
         {
             return true;
         }

@@ -2,16 +2,17 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using BepInEx;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
+using Il2CppInterop.Runtime.Injection;
+using SPTushonka.Reflection.Commands;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using EFT;
-using Newtonsoft.Json;
 using SkillsExtended.Config;
 using SkillsExtended.Helpers;
 using SkillsExtended.Skills.LockPicking;
-using SPT.Common.Http;
-using SPT.Reflection.Patching;
+using SPTushonka.Common.Http;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended;
@@ -19,7 +20,8 @@ namespace SkillsExtended;
 [BepInPlugin(SkillsExtendedInfo.MOD_GUID, "Skills Extended", SkillsExtendedInfo.VERSION)]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
-public class SkillsExtendedPlugin : BaseUnityPlugin
+[BepInDependency("com.sptushonka.core", "5.0.0")]
+public sealed class SkillsExtendedPlugin : BasePlugin
 {
     /// <summary>
     ///     Key Information
@@ -34,35 +36,51 @@ public class SkillsExtendedPlugin : BaseUnityPlugin
     /// <summary>
     ///     Logger
     /// </summary>
-    internal static ManualLogSource Log { get; private set; }
+    internal static new ManualLogSource Log { get; private set; }
 
     private static PatchManager _patchManager;
 
-    private void Awake()
+    public override void Load()
     {
         LocalizedText.Resolver = key => key.Localized();
-        if (!VersionChecker.CheckEftVersion(Logger, Config))
+        if (!VersionChecker.CheckEftVersion(base.Log, Config))
         {
             throw new Exception("Invalid EFT Version");
         }
 
-        Log = Logger;
+        Log = base.Log;
+        SkillIdentifiers.Register();
+        ClassInjector.RegisterTypeInIl2Cpp<RaidMemory>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.LockPicking.LockPickingGame>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.LockPicking.PickingRuntime>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Hacking.HackingView>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Hacking.HackingAudio>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Hacking.ElectronicsRuntime>();
+        ClassInjector.RegisterTypeInIl2Cpp<Hacking.UI.ElectronicsBoardFx>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Signals.SignalsView>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Signals.SignalsRuntime>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Signals.SignalsPlacementPreview>();
+        ClassInjector.RegisterTypeInIl2Cpp<DeveloperTools.SkillsDeveloperEditor>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Practice.PracticeController>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Practice.PracticeSkillButton>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Practice.PracticeGridSpacing>();
+        ClassInjector.RegisterTypeInIl2Cpp<UiMeshDriver>();
         ConfigManager.RegisterConfig(Config);
         _patchManager = new PatchManager(this, true);
-        _patchManager.EnablePatches();
-        SkillsExtendedInfo.IsFikaPresent = Chainloader.PluginInfos.Keys.Contains("com.fika.core");
-        SkillsExtendedInfo.IsFikaHeadless = Chainloader.PluginInfos.Keys.Contains(
+        SkillsExtendedInfo.IsFikaPresent = IL2CPPChainloader.Instance.Plugins.ContainsKey("com.fika.core");
+        SkillsExtendedInfo.IsFikaHeadless = IL2CPPChainloader.Instance.Plugins.ContainsKey(
             "com.fika.headless"
         );
-        AutomaticCollection.Enable();
+        AddComponent<SkillsStartup>();
 #if DEBUG
-        Logger.LogWarning($"PRE RELEASE BUILD OF `{SkillsExtendedInfo.VERSION}` - NO SUPPORT");
-        Logger.LogWarning("DEBUG BUILD FEATURES ENABLED");
+        Log.LogWarning($"PRE RELEASE BUILD OF `{SkillsExtendedInfo.VERSION}` - NO SUPPORT");
+        Log.LogWarning("DEBUG BUILD FEATURES ENABLED");
         ConsoleCommands.RegisterCommands();
+        ConsoleCommandRegistry.RegisterCommandGroup(typeof(Skills.Signals.InventoryChecks));
 #endif
     }
 
-    private void Start()
+    internal static void Start()
     {
         Keys = Get<KeysData>("/skills-extended/get-keys");
         SkillData = Get<SkillsConfig>("/skills-extended/get-skills-config");
@@ -71,13 +89,18 @@ public class SkillsExtendedPlugin : BaseUnityPlugin
         SkillData.LockPicking.Validate();
         SkillData.SignalsIntelligence.Validate();
         SkillData.NativeSkills.Validate();
+        _patchManager.EnablePatches();
+        ModulePatch.Summarise("Skills Extended");
+#if DEBUG
+        SkillIdentifiers.CheckSkillConverter();
+#endif
         if (!SkillsExtendedInfo.IsFikaHeadless)
         {
-            EFT.UI.ConsoleScreen.Processor.RegisterCommandGroup<Skills.Hacking.ElectronicsConsoleCommands>();
-            EFT.UI.ConsoleScreen.Processor.RegisterCommandGroup<Skills.LockPicking.LockPickingConsoleCommands>();
-            EFT.UI.ConsoleScreen.Processor.RegisterCommandGroup<Skills.Signals.SignalsConsoleCommands>();
-            EFT.UI.ConsoleScreen.Processor.RegisterCommandGroup<Skills.Signals.SignalsAuthoring>();
-            EFT.UI.ConsoleScreen.Processor.RegisterCommandGroup<DeveloperTools.DeveloperEditorConsoleCommands>();
+            ConsoleCommandRegistry.RegisterCommandGroup<Skills.Hacking.ElectronicsConsoleCommands>();
+            ConsoleCommandRegistry.RegisterCommandGroup<Skills.LockPicking.LockPickingConsoleCommands>();
+            ConsoleCommandRegistry.RegisterCommandGroup<Skills.Signals.SignalsConsoleCommands>();
+            ConsoleCommandRegistry.RegisterCommandGroup<Skills.Signals.SignalsAuthoring>();
+            ConsoleCommandRegistry.RegisterCommandGroup<DeveloperTools.DeveloperEditorConsoleCommands>();
         }
     }
 
@@ -116,7 +139,7 @@ public class SkillsExtendedPlugin : BaseUnityPlugin
             var errorMessage =
                 $"ERROR: This version of Skills Extended was built for Tarkov {SkillsExtendedInfo.TARKOV_VERSION}, but you are running {currentVersion}. Please download the correct plugin version.";
             logger.LogError(errorMessage);
-            Chainloader.DependencyErrors.Add(errorMessage);
+            IL2CPPChainloader.Instance.DependencyErrors.Add(errorMessage);
             // TypeofThis results in a bogus config entry in the BepInEx config file for the plugin, but it shouldn't hurt anything
             // We leave the "section" parameter empty so there's no section header drawn
             config?.Bind(
@@ -165,4 +188,9 @@ public class SkillsExtendedPlugin : BaseUnityPlugin
             GUILayout.EndVertical();
         }
     }
+}
+
+internal sealed class SkillsStartup(IntPtr pointer) : MonoBehaviour(pointer)
+{
+    private void Start() => SkillsExtendedPlugin.Start();
 }

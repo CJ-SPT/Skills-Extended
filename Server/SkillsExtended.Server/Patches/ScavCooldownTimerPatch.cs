@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using HarmonyLib;
 using SkillsExtended.Core;
 using SkillsExtended.Extensions;
@@ -90,7 +90,7 @@ public class ScavCooldownTimerPatch(
         Console.WriteLine($"SE Timer Buff: {buff}");
         Console.WriteLine($"Total Modifier {modifier}");
         Console.WriteLine(
-            $"Next Scav Time modified time: `{DateTimeOffset.FromUnixTimeSeconds((long)scavData.Info?.SavageLockTime)}`"
+            $"Next Scav Time modified time: `{DateTimeOffset.FromUnixTimeSeconds((long)(scavData.Info?.SavageLockTime ?? 0))}`"
         );
 #endif
 

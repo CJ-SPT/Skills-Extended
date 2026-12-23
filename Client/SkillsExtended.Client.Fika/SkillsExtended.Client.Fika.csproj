@@ -1,10 +1,11 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>SkillsExtendedFika</AssemblyName>
-    <Version>1.2.5</Version>
+    <VersionPrefix>2.0.0</VersionPrefix>
     <Nullable>enable</Nullable>
     <RootNamespace>SkillsExtendedFika</RootNamespace>
-    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == ''">$(TarkovPluginsDir)Fika\Fika.Core.dll</FikaAssemblyPath>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == '' And Exists('$(TarkovPluginsDir)Fika\Fika.Core.dll')">$(TarkovPluginsDir)Fika\Fika.Core.dll</FikaAssemblyPath>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == ''">$(MSBuildThisFileDirectory)..\..\artifacts\references\Fika.Core.dll</FikaAssemblyPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +21,6 @@
   <Target Name="DeploySkillsExtendedFika" AfterTargets="PostBuildEvent"
           Condition="'$(DeploySkillsExtended)' == 'true'">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SkillsExtendedClientDeployDir)" SkipUnchangedFiles="true" Condition="Exists('$(TarkovPluginsDir)Fika\Fika.Core.dll')" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SkillsExtendedHeadlessClientDeployDir)" SkipUnchangedFiles="true" Condition="Exists('$(TarkovHeadlessDir)\BepInEx\plugins\Fika\Fika.Core.dll')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SkillsExtendedHeadlessClientDeployDir)" SkipUnchangedFiles="true" Condition="'$(TarkovHeadlessDir)' != '' And Exists('$(TarkovHeadlessDir)\BepInEx\plugins\Fika\Fika.Core.dll')" />
   </Target>
 </Project>

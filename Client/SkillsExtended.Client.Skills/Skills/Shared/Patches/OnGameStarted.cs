@@ -1,43 +1,26 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.HealthSystem;
 using EFT.Interactive;
 using HarmonyLib;
-using JetBrains.Annotations;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Skills.LockPicking;
 using SkillsExtended.Utils;
-using SPT.Reflection.Patching;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Shared.Patches;
 
 internal class OnGameStartedPatch : ModulePatch
 {
-    private static Type _stimType;
-    private static Type _painKillerType;
-    private static Type _medEffectType;
-
     private static WeaponSkillData NatoData => SkillsExtendedPlugin.SkillData.NatoWeapons;
     private static WeaponSkillData EasternData => SkillsExtendedPlugin.SkillData.EasternWeapons;
 
-    [CanBeNull]
     private static Player Player;
 
     protected override MethodBase GetTargetMethod()
     {
-        var healthControllerType = PatchConstants.EftTypes.Single(t =>
-            t.Name is nameof(ActiveHealthController)
-        );
-        var nestedTypes = healthControllerType.GetNestedTypes(
-            BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance
-        );
-        _stimType = nestedTypes.First(t => t.Name == "Stimulator");
-        _painKillerType = nestedTypes.First(t => t.Name == "PainKiller");
-        _medEffectType = nestedTypes.First(t => t.Name == "MedEffect");
-
         return AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnGameStarted));
     }
 
@@ -80,8 +63,8 @@ internal class OnGameStartedPatch : ModulePatch
 
         if (
             SkillsExtendedPlugin.SkillData.FieldMedicine.Enabled
-                && _stimType.IsInstanceOfType(effect)
-            || _painKillerType.IsInstanceOfType(effect)
+            && (effect.TryCast<ActiveHealthController.Stimulator>() != null
+                || effect.TryCast<ActiveHealthController.PainKiller>() != null)
         )
         {
             if (Player!.Skills.FieldMedicine.IsEliteLevel)
@@ -101,7 +84,7 @@ internal class OnGameStartedPatch : ModulePatch
 
         if (
             SkillsExtendedPlugin.SkillData.FirstAid.Enabled
-            && _medEffectType.IsInstanceOfType(effect)
+            && effect.TryCast<ActiveHealthController.MedEffect>() != null
         )
         {
             if (GameUtils.GetPlayer()!.Skills.FirstAid.IsEliteLevel)

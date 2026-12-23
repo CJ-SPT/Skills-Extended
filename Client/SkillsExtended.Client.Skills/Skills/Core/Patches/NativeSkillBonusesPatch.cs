@@ -2,7 +2,7 @@ using System.Linq;
 using System.Reflection;
 using EFT;
 using SkillsExtended.Config;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Core.Patches;
 
@@ -11,10 +11,10 @@ public class NativeSkillBonusesPatch : ModulePatch
     protected override MethodBase GetTargetMethod() => typeof(Skill).GetConstructor(
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null,
         [typeof(SkillManager), typeof(ESkillId), typeof(ESkillClass),
-            typeof(SkillManager.SkillAction[]), typeof(SkillManager.Buff[])], null);
+            typeof(Il2CppReferenceArray<SkillManager.SkillAction>), typeof(Il2CppReferenceArray<SkillManager.Buff>)], null);
 
     [PatchPrefix]
-    public static void Prefix(ESkillId id, SkillManager.Buff[] buffs)
+    public static void Prefix(ESkillId id, Il2CppReferenceArray<SkillManager.Buff> buffs)
     {
         var data = SkillsExtendedPlugin.SkillData?.NativeSkills;
         if (data == null || !LevelingSkillCatalog.ById.TryGetValue((int)id, out var skill)
@@ -23,7 +23,7 @@ public class NativeSkillBonusesPatch : ModulePatch
         foreach (var field in definition.Fields.Where(f => f.BuffId != 0))
         {
             if (!values.TryGetValue(field.Key, out var value) || !field.IsValid(value)) continue;
-            var buff = buffs.OfType<SkillManager.FloatBuff>().FirstOrDefault(b => (int)b.Id == field.BuffId);
+            var buff = buffs?.FirstOrDefault(b => (int)b.Id == field.BuffId)?.TryCast<SkillManager.FloatBuff>();
             if (buff == null) continue;
             switch (field.Rule)
             {

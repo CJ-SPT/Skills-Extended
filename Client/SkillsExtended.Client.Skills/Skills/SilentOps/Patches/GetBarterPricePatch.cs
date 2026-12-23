@@ -1,12 +1,11 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.Trading;
 using HarmonyLib;
 using SkillsExtended.Utils;
-using SPT.Reflection.Patching;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.SilentOps.Patches;
@@ -17,51 +16,23 @@ public class GetBarterPricePatch : ModulePatch
 
     protected override MethodBase GetTargetMethod()
     {
-        return AccessTools.Method(typeof(Assortment), nameof(Assortment.GetBarterPrice));
+        return AccessTools.Method(typeof(Assortment), nameof(Assortment.GetBarterPrice),
+            [typeof(Il2CppReferenceArray<Item>)]);
     }
 
     [PatchPostfix]
-    private static void Postfix(Assortment __instance, ref Trader.ItemPrice? __result, Item[] items)
+    private static void Postfix(Assortment __instance, ref Il2CppSystem.Nullable<Trader.ItemPrice> __result,
+        Il2CppReferenceArray<Item> items)
     {
-        if (!SkillsExtendedPlugin.SkillData.SilentOps.Enabled || items.IsNullOrEmpty())
-        {
-            return;
-        }
-
-        var scheme = __instance.GetSchemeForItem(items[0]);
-        if (scheme is null)
-        {
-            return;
-        }
-
-        float price = 0;
-        foreach (var item in items)
-        {
-            var barterScheme = __instance.GetSchemeForItem(item);
-            if (barterScheme is null)
-            {
-                continue;
-            }
-
-            var num2 = Mathf.Ceil(
-                (float)barterScheme.Sum(Assortment.CG_Class2058.CG_Class2058.method_0)
-            );
-            var bonus =
-                1f
-                - GameUtils.GetSkillManager()!.SkillsExtendedManager.SilentOpsSilencerCostRedBuff;
-
-            // Silencer Type
-            if (item is Silencer)
-            {
-                num2 *= bonus;
-            }
-
-            price += num2;
-        }
-
         Selecteditem = __instance.SelectedItem;
+        if (!SkillsExtendedPlugin.SkillData.SilentOps.Enabled || __result?.HasValue != true ||
+            items == null || items.Length == 0 || !items.All(item => item.TryCast<Silencer>() != null)) return;
 
-        __result = new Trader.ItemPrice(scheme[0][0]._tpl, (int)Mathf.Ceil(price));
+        var skills = GameUtils.GetSkillManager()?.SkillsExtendedManager;
+        if (skills == null) return;
+        var price = __result.Value;
+        var amount = Mathf.CeilToInt(price.Amount * (1f - skills.SilentOpsSilencerCostRedBuff));
+        __result = new Trader.ItemPrice(price.CurrencyId, amount);
     }
 }
 
@@ -69,11 +40,7 @@ public class RequiredItemsCountPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        var type = PatchConstants.EftTypes.SingleCustom(t =>
-            t.GetProperty("RequiredItemsCount") != null
-        );
-
-        return AccessTools.PropertyGetter(type, "RequiredItemsCount");
+        return AccessTools.PropertyGetter(typeof(Requisite), nameof(Requisite.RequiredItemsCount));
     }
 
     [PatchPostfix]
@@ -81,7 +48,7 @@ public class RequiredItemsCountPatch : ModulePatch
     {
         if (
             !SkillsExtendedPlugin.SkillData.SilentOps.Enabled
-            || GetBarterPricePatch.Selecteditem is not Silencer
+            || GetBarterPricePatch.Selecteditem?.TryCast<Silencer>() == null
         )
         {
             return;

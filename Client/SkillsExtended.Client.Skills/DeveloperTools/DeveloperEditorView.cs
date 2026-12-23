@@ -34,24 +34,24 @@ internal sealed partial class DeveloperEditorView : IDisposable
     {
         get
         {
-            var focus = Root.panel?.focusController.focusedElement as VisualElement;
+            var focus = Root.panel?.focusController.focusedElement?.TryCast<VisualElement>();
             while (focus != null)
             {
-                if (focus is TextField || focus is BaseField<float>) return true;
+                if (focus.TryCast<TextField>() != null || focus.TryCast<BaseField<float>>() != null) return true;
                 focus = focus.parent;
             }
             return false;
         }
     }
     internal bool Confirming => _confirmation.style.display.value != DisplayStyle.None;
-    internal bool HasInvalid => Root.Query<TextField>(className: "editor-invalid").ToList().Count != 0;
+    internal bool HasInvalid => Root.FindElement<TextField>(className: "editor-invalid") != null;
     internal Vector2 Pointer => Root.panel == null ? Vector2.zero : RuntimePanelUtils.ScreenToPanel(
         Root.panel, new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y));
     internal bool PointerOver
     {
         get
         {
-            var picked = Root.panel?.Pick(Pointer);
+            var picked = Root.panel?.TryCast<BaseVisualElementPanel>()?.Pick(Pointer);
             return picked != null && picked != Root && picked != Surface;
         }
     }
@@ -59,7 +59,7 @@ internal sealed partial class DeveloperEditorView : IDisposable
     {
         get
         {
-            var picked = Root.panel?.Pick(Pointer);
+            var picked = Root.panel?.TryCast<BaseVisualElementPanel>()?.Pick(Pointer);
             return picked != null && picked != Root && picked != Surface
                 && picked != Markers && !Markers.Contains(picked);
         }
@@ -149,10 +149,10 @@ internal sealed partial class DeveloperEditorView : IDisposable
     internal Button Button(VisualElement parent, string text, Action action, string help = "")
     {
         var tree = _bundle.LoadAsset<VisualTreeAsset>(Assets + "action.uxml").CloneTree();
-        var button = tree.Q<Button>(); button.RemoveFromHierarchy();
+        var button = tree.FindElement<Button>(); button.RemoveFromHierarchy();
         button.text = text; button.tooltip = help; button.style.minHeight = 28;
         button.style.flexShrink = 0;
-        button.clicked += () => { try { action(); } catch (Exception e) { Failed?.Invoke(e); } };
+        button.add_clicked((Action)(() => { try { action(); } catch (Exception e) { Failed?.Invoke(e); } }));
         parent.Add(button); return button;
     }
     internal void Separator(VisualElement parent)
@@ -169,11 +169,11 @@ internal sealed partial class DeveloperEditorView : IDisposable
     internal TextField Field(VisualElement parent, string name, string value, Action<string> changed)
     {
         var tree = _bundle.LoadAsset<VisualTreeAsset>(Assets + "field.uxml").CloneTree();
-        var field = tree.Q<TextField>(); field.RemoveFromHierarchy();
+        var field = tree.FindElement<TextField>(); field.RemoveFromHierarchy();
         field.label = name; field.name = name; field.isDelayed = true;
         field.style.minHeight = 30; field.style.flexShrink = 0;
         field.SetValueWithoutNotify(value); _committed[field] = value;
-        field.RegisterValueChangedCallback(evt =>
+        field.OnChange(evt =>
         {
             changed(evt.newValue);
             if (!field.ClassListContains("editor-invalid")) _committed[field] = evt.newValue;
@@ -215,13 +215,13 @@ internal sealed partial class DeveloperEditorView : IDisposable
         if (_settings.scale != scale) _settings.scale = scale;
         _positionMenu?.Invoke();
     }
-    internal void ReleaseFocus() => (Root?.panel?.focusController.focusedElement as VisualElement)?.Blur();
+    internal void ReleaseFocus() => (Root?.panel?.focusController.focusedElement?.TryCast<VisualElement>())?.Blur();
     internal void CancelTyping()
     {
-        var focus = Root.panel?.focusController.focusedElement as VisualElement;
+        var focus = Root.panel?.focusController.focusedElement?.TryCast<VisualElement>();
         while (focus != null)
         {
-            if (focus is TextField field)
+            if (focus.TryCast<TextField>() is { } field)
             {
                 if (_committed.TryGetValue(field, out var text)) field.SetValueWithoutNotify(text);
                 field.RemoveFromClassList("editor-invalid"); field.style.borderBottomColor = StyleKeyword.Null;

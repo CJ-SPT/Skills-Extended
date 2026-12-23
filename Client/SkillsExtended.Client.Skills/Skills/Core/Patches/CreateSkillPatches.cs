@@ -1,7 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using SkillsExtended.Skills.SkillClasses.Physical;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Core.Patches;
 
@@ -12,17 +12,14 @@ public class CreatePhysicalSkillsPatch : ModulePatch
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
             null,
             [typeof(SkillManager), typeof(ESkillId), typeof(ESkillClass),
-                typeof(SkillManager.SkillAction[]), typeof(SkillManager.Buff[])],
+                typeof(Il2CppReferenceArray<SkillManager.SkillAction>), typeof(Il2CppReferenceArray<SkillManager.Buff>)],
             null
         );
 
     [PatchPrefix]
-    public static void Prefix(
-        SkillManager skillManager,
-        ESkillId id,
-        ref SkillManager.SkillAction[] actions,
-        ref SkillManager.Buff[] buffs
-    )
+    public static void Prefix(SkillManager skillManager, ESkillId id,
+        ref Il2CppReferenceArray<SkillManager.SkillAction> actions,
+        ref Il2CppReferenceArray<SkillManager.Buff> buffs)
     {
         var data = SkillsExtendedPlugin.SkillData;
         if (data == null)

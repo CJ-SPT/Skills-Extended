@@ -10,12 +10,12 @@ using EFT.InventoryLogic;
 using HarmonyLib;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.LockPicking;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.LockPicking;
 
-public sealed class PickingRuntime : MonoBehaviour
+public sealed class PickingRuntime(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     public static PickingRuntime Instance { get; private set; }
     public static Func<bool> IsAuthority = () => !SkillsExtendedInfo.IsFikaPresent;
@@ -60,7 +60,7 @@ public sealed class PickingRuntime : MonoBehaviour
     }
 
     private Player Player(string id) =>
-        World?.RegisteredPlayers.OfType<Player>().FirstOrDefault(p => p.ProfileId == id);
+        World?.RegisteredPlayers.Select(entry => entry?.TryCast<Player>()).Where(entry => entry != null).FirstOrDefault(p => p.ProfileId == id);
 
     private WorldInteractiveObject Door(string id)
     {
@@ -393,7 +393,7 @@ public sealed class PickingRuntime : MonoBehaviour
             }
             return;
         }
-        foreach (var p in World.RegisteredPlayers.OfType<Player>())
+        foreach (var p in World.RegisteredPlayers.Select(entry => entry?.TryCast<Player>()).Where(entry => entry != null))
         {
             if (_hits.ContainsKey(p))
                 continue;

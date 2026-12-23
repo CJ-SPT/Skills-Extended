@@ -221,9 +221,9 @@ internal sealed class SignalsPlacement : ISignalPlacementScene
                 Add(mesh.transform, mesh.sharedMesh.bounds);
         foreach (var collider in subtree.GetComponentsInChildren<Collider>(true))
         {
-            if (collider is BoxCollider box)
+            if (collider.TryCast<BoxCollider>() is { } box)
                 Add(box.transform, new Bounds(box.center, box.size));
-            else if (collider is MeshCollider mesh && mesh.sharedMesh)
+            else if (collider.TryCast<MeshCollider>() is { } mesh && mesh.sharedMesh)
                 Add(mesh.transform, mesh.sharedMesh.bounds);
         }
         return combined ?? throw new InvalidOperationException("Signal case bounds are missing.");
@@ -387,4 +387,4 @@ internal sealed class SignalsPlacement : ISignalPlacementScene
     }
 }
 
-internal sealed class SignalsPlacementPreview : MonoBehaviour { }
+internal sealed class SignalsPlacementPreview(System.IntPtr pointer) : MonoBehaviour(pointer) { }

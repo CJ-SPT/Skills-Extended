@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SkillsExtended.Skills.Hacking;
 
 /// <summary>Preloaded 2D audio, bounded feedback voices, and short fades between cues.</summary>
-public sealed class HackingAudio : MonoBehaviour
+public sealed class HackingAudio(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     public static readonly string[] Names =
     {

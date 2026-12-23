@@ -1,17 +1,10 @@
-﻿using EFT;
+using EFT;
 using EFT.HealthSystem;
 using SkillsExtended.Extensions;
 
 namespace SkillsExtended.Skills.SkillClasses.Physical;
 
-public class StressResistanceSkill(SkillManager skillManager)
-    : Skill(
-        skillManager,
-        ESkillId.StressResistance,
-        ESkillClass.Physical,
-        GetActions(skillManager),
-        GetBuffs(skillManager)
-    )
+public static class StressResistanceSkill
 {
     internal static SkillManager.SkillAction[] GetActions(SkillManager skillManager)
     {
@@ -38,6 +31,6 @@ public class StressResistanceSkill(SkillManager skillManager)
 
     private static bool IsPain(IHealthEffect effect)
     {
-        return effect is IPain;
+        return effect.TryCast<IPain>() != null;
     }
 }

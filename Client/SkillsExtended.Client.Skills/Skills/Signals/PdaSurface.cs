@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace SkillsExtended.Skills.Signals;
 
 // Resolution-independent chamfered housing and control faces, rendered by Unity UI.
-public sealed class PdaSurface : MaskableGraphic
+public sealed class PdaSurface : UiMesh<PdaSurface>
 {
     public Color Top = new(.16f, .19f, .2f);
     public Color Bottom = new(.06f, .08f, .09f);
@@ -15,7 +15,7 @@ public sealed class PdaSurface : MaskableGraphic
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
-        var r = rectTransform.rect;
+        var r = GeometryRect;
         Polygon(vh, r, Corner, Edge, Bottom * .65f);
         r = new Rect(r.x + Bevel, r.y + Bevel, r.width - Bevel * 2, r.height - Bevel * 2);
         Polygon(vh, r, Mathf.Max(0, Corner - Bevel), Top, Bottom);

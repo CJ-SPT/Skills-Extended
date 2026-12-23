@@ -99,31 +99,24 @@ public static class HackingUiInputChecks
             "Scene teardown tolerates destroyed UI components and restores menu cursor"
         );
 
-        var owner = new PlayerOwner { Player = new Player { IsYourPlayer = true } };
         HackingView.Current = new HackingView { InRaid = true };
         var result = ECursorResult.LockCursor;
-        ElectronicsCursorPatch.Postfix(owner, ref result);
-        check(
-            result == ECursorResult.ShowCursor,
-            "Native input tree requests a cursor while hacking in raid"
-        );
-        owner.Player.IsYourPlayer = false;
-        result = ECursorResult.LockCursor;
-        ElectronicsCursorPatch.Postfix(owner, ref result);
-        check(result == ECursorResult.LockCursor, "Remote players retain their cursor policy");
-        owner.Player.IsYourPlayer = true;
+        var manager = new InputManager();
+        void Dispatch()
+        {
+            manager.Decision = result;
+            PickingPracticeDispatchPatch.Prefix(manager);
+            result = manager.Decision;
+        }
+        Dispatch();
+        check(result == ECursorResult.ShowCursor, "Local input requests a cursor while hacking in raid");
         HackingView.Current.InRaid = false;
-        ElectronicsCursorPatch.Postfix(owner, ref result);
-        check(
-            result == ECursorResult.LockCursor,
-            "Menu practice does not change the raid owner's cursor policy"
-        );
+        result = ECursorResult.LockCursor;
+        Dispatch();
+        check(result == ECursorResult.LockCursor, "Menu practice leaves native cursor policy intact");
         HackingView.Current = null;
-        ElectronicsCursorPatch.Postfix(owner, ref result);
-        check(
-            result == ECursorResult.LockCursor,
-            "Closed puzzle leaves normal gameplay cursor policy intact"
-        );
+        Dispatch();
+        check(result == ECursorResult.LockCursor, "Closed puzzle leaves gameplay cursor policy intact");
 
         var pickingInput = new HackingUiInputState();
         Cursor.visible = true;
@@ -135,11 +128,10 @@ public static class HackingUiInputChecks
             && CursorSwitcher.LastCursor == ECursorType.Invisible,
             "Picking locks and hides both cursor and texture immediately on open");
         LockPickingGame.Current = new() { InRaid = false };
-        var manager = new InputManager();
         for (var frame = 0; frame < 120; frame++)
         {
             result = ECursorResult.ShowCursor; // Native Skills/Menu nodes win before our postfix.
-            PickingPracticeDispatchPatch.Postfix(manager, ref result);
+            Dispatch();
             manager.Decision = result;
             var visible = true; // Cached first-frame decision or forced cursor event.
             PickingPracticeVisibilityPatch.Prefix(ref visible);
@@ -154,13 +146,15 @@ public static class HackingUiInputChecks
         LockPickingGame.Current.InRaid = true;
         result = ECursorResult.ShowCursor;
         var showCursor = true;
-        PickingPracticeDispatchPatch.Postfix(manager, ref result);
+        Dispatch();
         PickingPracticeVisibilityPatch.Prefix(ref showCursor);
-        check(result == ECursorResult.ShowCursor && showCursor,
-            "Practice overrides leave raid PlayerOwner cursor policy unchanged");
+        check(result == ECursorResult.LockCursor && !showCursor,
+            "Raid and practice picking both capture the pointer");
         LockPickingGame.Current = null;
+        PickingPracticeCursor.Release();
+        showCursor = true;
         pickingInput.Restore();
-        PickingPracticeDispatchPatch.Postfix(manager, ref result);
+        Dispatch();
         PickingPracticeVisibilityPatch.Prefix(ref showCursor);
         check(showCursor && Cursor.visible && Cursor.lockState == CursorLockMode.Confined
             && CursorSwitcher.LastCursor == ECursorType.Idle,
@@ -234,7 +228,7 @@ namespace EFT.InputSystem
 {
     public class InputManager : UnityEngine.Object
     {
-        private ECursorResult _shouldLockCursor;
+        public ECursorResult _shouldLockCursor;
         public ECursorResult Decision { get => _shouldLockCursor; set => _shouldLockCursor = value; }
         public void DispatchInput() { }
     }

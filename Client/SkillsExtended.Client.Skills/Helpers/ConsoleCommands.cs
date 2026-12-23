@@ -2,7 +2,7 @@ using System.Linq;
 using Comfort.Common;
 using EFT;
 using EFT.Ballistics;
-using EFT.Console.Core;
+using SPTushonka.Reflection.Commands;
 using EFT.InventoryLogic;
 using EFT.UI;
 using SkillsExtended.Skills.LockPicking;
@@ -14,33 +14,26 @@ internal static class ConsoleCommands
 {
     public static void RegisterCommands()
     {
-        ConsoleScreen.Processor.RegisterCommand(
-            "getAllWeaponIdsInInventory",
-            GetAllWeaponIDsInInventory
-        );
-
-        ConsoleScreen.Processor.RegisterCommand("damage", DoDamage);
-        ConsoleScreen.Processor.RegisterCommand("die", DoDie);
-        ConsoleScreen.Processor.RegisterCommand("fracture", DoFracture);
-
-        ConsoleScreen.Processor.RegisterCommandGroup<Commands>();
+        ConsoleCommandRegistry.RegisterCommandGroup<Commands>();
+        ConsoleCommandRegistry.RegisterCommandGroup(typeof(ConsoleCommands));
     }
 
     internal class Commands
     {
-        [ConsoleCommand("minigame", "", "Mini game practice")]
-        public static void StartMiniGame([ConsoleArgument(50)] int chance)
+        [ConsoleCommand("minigame", "", description: "Mini game practice")]
+        public static void StartMiniGame(int chance = 50)
         {
             LockPickingGame.Practice(System.Math.Clamp(chance, 1, 5), 0, 1);
         }
     }
 
-    private static void GetAllWeaponIDsInInventory()
+    [ConsoleCommand("getAllWeaponIdsInInventory")]
+    public static void GetAllWeaponIDsInInventory()
     {
         var side = GameUtils.IsScav() ? EPlayerSide.Savage : EPlayerSide.Usec;
         var weapons = GameUtils
             .GetProfile(side)
-            ?.Inventory?.AllRealPlayerItems.Where(x => x is Weapon);
+            ?.Inventory?.AllRealPlayerItems.Where(x => x.TryCast<Weapon>() != null);
 
         foreach (var weapon in weapons)
         {
@@ -52,7 +45,8 @@ internal static class ConsoleCommands
 
     #region HEALTH
 
-    private static void DoDamage()
+    [ConsoleCommand("damage")]
+    public static void DoDamage()
     {
         var player = Singleton<GameWorld>.Instance.MainPlayer;
         var Blunt = new DamageInfo();
@@ -65,7 +59,8 @@ internal static class ConsoleCommands
         player.ActiveHealthController.ApplyDamage(EBodyPart.LeftLeg, 20, Blunt);
     }
 
-    private static void DoDie()
+    [ConsoleCommand("die")]
+    public static void DoDie()
     {
         var player = Singleton<GameWorld>.Instance.MainPlayer;
         var Blunt = new DamageInfo();
@@ -78,7 +73,8 @@ internal static class ConsoleCommands
         player.ActiveHealthController.ApplyDamage(EBodyPart.Head, int.MaxValue, Blunt);
     }
 
-    private static void DoFracture()
+    [ConsoleCommand("fracture")]
+    public static void DoFracture()
     {
         var player = Singleton<GameWorld>.Instance.MainPlayer;
 

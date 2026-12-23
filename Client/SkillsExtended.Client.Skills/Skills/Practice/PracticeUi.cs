@@ -152,7 +152,7 @@ internal static class PracticeUi
 
     internal static RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 position)
     {
-        var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        var rect = new GameObject(name, Il2CppType.Of<RectTransform>()).GetComponent<RectTransform>();
         rect.SetParent(parent, false);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
         rect.sizeDelta = size;

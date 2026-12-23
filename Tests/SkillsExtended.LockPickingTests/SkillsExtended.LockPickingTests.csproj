@@ -9,17 +9,14 @@
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/LockPicking/LockPickingAudio.cs" Link="LockPickingAudio.cs" />
     <EmbeddedResource Include="../../Client/SkillsExtended.Client.Skills/Assets/LockPicking.audio" LogicalName="SkillsExtended.LockPicking.audio" />
     <ProjectReference Include="../../SkillsExtended.Common/SkillsExtended.Common.csproj" />
-    <Reference
-      Include="Newtonsoft.Json"
-      HintPath="../../../../EscapeFromTarkov_Data/Managed/Newtonsoft.Json.dll"
-    />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
   <ItemGroup>
     <Compile
       Include="../../Client/SkillsExtended.Client.Fika/PeerActorRegistry.cs"
       Link="PeerActorRegistry.cs"
     />
-    <Reference Include="Mono.Cecil" HintPath="../../../../BepInEx/core/Mono.Cecil.dll" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
     <Compile
       Include="../../Client/SkillsExtended.Client.Skills/Skills/LockPicking/LockPickingCutaway.cs"
       Link="LockPickingCutaway.cs"

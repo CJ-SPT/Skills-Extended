@@ -100,6 +100,15 @@ public static class RewardCatalogChecks
             Achievements = [],
             CustomAchievements = [],
             LocationServices = null!,
+            MainQuestNotes = [],
+            MainQuests = null!,
+            QuestChains = null!,
+            VariableGroups = [],
+            QuestVariables = [],
+            SubtitleTracks = [],
+            Tapes = [],
+            Endings = null!,
+            LeagueRanks = [],
         };
         foreach (var name in Names.Where(pair => pair.Key.EndsWith(" Name")))
         {
@@ -123,7 +132,7 @@ public static class RewardCatalogChecks
             DispatchProxy.Create<ISptLogger<LocaleService>, SilentLogger>(),
             new LocaleTable
             {
-                Global = new() { ["en"] = new LazyLoad<GlobalLocaleDictionary>(() => Names) },
+                Global = new() { ["en"] = new LazyLoad<GlobalLocaleDictionary>(() => Names, cacheValue: true) },
                 Menu = [],
                 Languages = [],
             },

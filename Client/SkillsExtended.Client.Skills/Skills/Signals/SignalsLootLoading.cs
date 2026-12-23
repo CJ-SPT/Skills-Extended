@@ -8,8 +8,8 @@ using Diz.Jobs;
 using EFT;
 using HarmonyLib;
 using SkillsExtended.Signals;
-using SPT.Common.Http;
-using SPT.Reflection.Patching;
+using SPTushonka.Common.Http;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Signals;
 
@@ -21,7 +21,7 @@ public sealed partial class SignalsRuntime
     // Hideout worlds can retain a raid location ID. Check the world type before
     // creating a runtime; a Fika peer must never wait for a raid host here.
     private static bool IsRaidWorld(GameWorld world) => world
-        && world is not HideoutGameWorld
+        && world.TryCast<HideoutGameWorld>() == null
         && SignalsMaps.Normalize(world.LocationId) != "hideout";
 
     public static Task Boot(GameWorld world)
@@ -222,22 +222,23 @@ public sealed partial class SignalsRuntime
         if (_preload != null)
             return _preload;
         var factory = Singleton<ItemFactory>.Instance;
-        var resources = Newtonsoft
-            .Json.Linq.JArray.Parse(Manifest.ItemsJson)
+        var resources = System.Text.Json.Nodes.JsonNode.Parse(Manifest.ItemsJson).AsArray()
             .Skip(1)
             .Select(r => factory.ItemTemplates[(string)r["_tpl"]])
             .SelectMany(t => new[] { t.Prefab, t.UsePrefab })
             .Where(r => r != null && !string.IsNullOrEmpty(r.path))
             .Distinct()
             .ToArray();
+        var nativeResources = new Il2CppSystem.Collections.Generic.List<ResourceKey>();
+        foreach (var resource in resources) nativeResources.Add(resource);
         return _preload = Singleton<ObjectsFactory>.Instance.LoadBundlesAndCreatePools(
             ObjectsFactory.PoolsCategory.Raid,
             ObjectsFactory.AssemblyType.Local,
-            resources,
+            nativeResources.Cast<Il2CppSystem.Collections.Generic.ICollection<ResourceKey>>(),
             JobYieldPriority.Immediate,
             null,
-            _lifetime.Token
-        );
+            Il2CppSystem.Threading.CancellationToken.None
+        ).AsManaged().WaitAsync(_lifetime.Token);
     }
 }
 
@@ -246,11 +247,11 @@ public sealed partial class SignalsRuntime
 public class SignalsLootCompletionPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod() =>
-        AccessTools.Method(typeof(LocalGame).BaseType, "SpawnLoot");
+        AccessTools.Method(typeof(BaseLocalGame<EftGamePlayerOwner>), nameof(BaseLocalGame<EftGamePlayerOwner>.SpawnLoot));
 
     [PatchPostfix]
-    private static void Postfix(BaseLocalGame<EftGamePlayerOwner> __instance, ref Task __result) =>
-        __result = SignalsRuntime.CompleteLoot(__result, __instance.GameWorld);
+    private static void Postfix(BaseLocalGame<EftGamePlayerOwner> __instance, ref NativeTask __result) =>
+        __result = SignalsRuntime.CompleteLoot(__result.AsManaged(), __instance.GameWorld).ToIl2Cpp();
 }
 
 internal sealed class SignalsLoadTiming : IDisposable

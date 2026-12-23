@@ -323,8 +323,8 @@ Run(
             var data = typeof(SkillsConfig).GetProperty(name).GetValue(config);
             var enabled = data.GetType().GetProperty("Enabled");
             enabled.SetValue(data, false);
-            SkillManager.SkillAction[] originalActions = [new()];
-            SkillManager.Buff[] originalBuffs = [new()];
+            Il2CppReferenceArray<SkillManager.SkillAction> originalActions = new SkillManager.SkillAction[] { new() };
+            Il2CppReferenceArray<SkillManager.Buff> originalBuffs = new SkillManager.Buff[] { new() };
             var actions = originalActions;
             var buffs = originalBuffs;
             var manager = Manager();
@@ -500,21 +500,21 @@ Run(
         context._enteredObstacles.Add(
             new()
             {
-                HasSwampSpeedLimit = true,
+                _hasSwampSpeedLimit = true,
                 ConditionsMask =
                     EPhysicalCondition.SprintDisabled
                     | EPhysicalCondition.JumpDisabled
                     | EPhysicalCondition.ProneDisabled,
             }
         );
-        Check(!MovementContextSetSpeedLimitPatch.Prefix(context, player), "local enabled override");
+        Check(!MovementContextSetSpeedLimitPatch.Prefix(context), "local enabled override");
         Equal(0.3, context.SwampLimit.Value, "nonelite speed reduction");
         Check(
             context.PhysicalConditionIs(EPhysicalCondition.SprintDisabled),
             "nonelite restrictions"
         );
         player.Skills.SkillsExtendedManager.StrengthBushSpeedIncBuffElite.Value = true;
-        MovementContextSetSpeedLimitPatch.Prefix(context, player);
+        MovementContextSetSpeedLimitPatch.Prefix(context);
         Check(
             !context.PhysicalConditionIs(EPhysicalCondition.SprintDisabled)
                 && !context.PhysicalConditionIs(EPhysicalCondition.JumpDisabled),
@@ -526,16 +526,16 @@ Run(
         );
         Check(context.SwampLimit == null, "elite removes swamp limit");
         context._enteredObstacles.Clear();
-        MovementContextSetSpeedLimitPatch.Prefix(context, player);
+        MovementContextSetSpeedLimitPatch.Prefix(context);
         Check(
             context.Conditions == EPhysicalCondition.None && context.SwampLimit == null,
             "exit clears obstacle effects"
         );
         player.IsYourPlayer = false;
-        Check(MovementContextSetSpeedLimitPatch.Prefix(context, player), "remote uses original");
+        Check(MovementContextSetSpeedLimitPatch.Prefix(context), "remote uses original");
         player.IsYourPlayer = true;
         config.Strength.Enabled = false;
-        Check(MovementContextSetSpeedLimitPatch.Prefix(context, player), "disabled uses original");
+        Check(MovementContextSetSpeedLimitPatch.Prefix(context), "disabled uses original");
         config.Strength.Enabled = true;
     }
 );

@@ -1,9 +1,9 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Shared.Patches;
 
@@ -57,9 +57,9 @@ public class OnEnemyKillPatch : ModulePatch
 #endif
         }
 
-        if (itemInHands is Weapon weap)
+        if (itemInHands?.TryCast<Weapon>() is { } weap)
         {
-            var isSuppressed = weap.Mods.Any(x => x is Silencer);
+            var isSuppressed = weap.Mods.Any(x => x.TryCast<Silencer>() != null);
 
             if (!isSuppressed)
                 return;

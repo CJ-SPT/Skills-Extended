@@ -1,16 +1,9 @@
-﻿using EFT;
+using EFT;
 using SkillsExtended.Extensions;
 
 namespace SkillsExtended.Skills.SkillClasses.Physical;
 
-public class MetabolismSkill(SkillManager skillManager)
-    : Skill(
-        skillManager,
-        ESkillId.Metabolism,
-        ESkillClass.Physical,
-        GetActions(skillManager),
-        GetBuffs(skillManager)
-    )
+public static class MetabolismSkill
 {
     internal static SkillManager.SkillAction[] GetActions(SkillManager skillManager)
     {

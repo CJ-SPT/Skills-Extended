@@ -1,5 +1,6 @@
 using System;
 using BepInEx;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Logging;
 using Fika.Core.Modding;
 using Fika.Core.Modding.Events;
@@ -8,17 +9,17 @@ using SkillsExtended;
 
 namespace SkillsExtendedFika;
 
-[BepInPlugin("com.cj.SkillsExtendedFika", "Skills Extended Fika","1.2.5")]
+[BepInPlugin("com.cj.SkillsExtendedFika", "Skills Extended Fika", "2.0.0-beta.1")]
 [BepInDependency(SkillsExtendedInfo.MOD_GUID, SkillsExtendedInfo.VERSION)]
-[BepInDependency("com.fika.core", "2.4.3")]
+[BepInDependency("com.fika.core", "3.0.0")]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
-public class FikaSyncPlugin : BaseUnityPlugin
+public class FikaSyncPlugin : BasePlugin
 {
-    internal static new ManualLogSource? Logger;
+    internal static ManualLogSource? Logger;
 
-    private void Awake()
+    public override void Load()
     {
-        Logger = base.Logger;
+        Logger = Log;
         if (!VersionChecker.CheckEftVersion(Logger, Config))
         {
             throw new Exception("Invalid EFT Version");

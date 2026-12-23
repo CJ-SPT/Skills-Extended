@@ -7,7 +7,7 @@ namespace SkillsExtended.Hacking.UI
 {
     /// <summary>Cosmetic only. Uses unscaled time; it never calls the model or blocks input.
     /// The same renderer is sampled by the offline Unity animation preview.</summary>
-    public sealed class ElectronicsBoardFx : MonoBehaviour
+    public sealed class ElectronicsBoardFx(System.IntPtr pointer) : MonoBehaviour(pointer)
     {
         public struct Connection
         {
@@ -86,7 +86,7 @@ namespace SkillsExtended.Hacking.UI
             _sprite = sprite;
             _layer = new GameObject(
                 "Network effects",
-                typeof(RectTransform)
+                Il2CppType.Of<RectTransform>()
             ).GetComponent<RectTransform>();
             _layer.SetParent(board, false);
             _nodes = new Node[nodes.Length];
@@ -117,8 +117,8 @@ namespace SkillsExtended.Hacking.UI
         {
             var image = new GameObject(
                 name,
-                typeof(RectTransform),
-                typeof(Image)
+                Il2CppType.Of<RectTransform>(),
+                Il2CppType.Of<Image>()
             ).GetComponent<Image>();
             image.transform.SetParent(_layer, false);
             image.sprite = sprite;

@@ -2,13 +2,13 @@ using System.Reflection;
 using EFT;
 using HarmonyLib;
 using SkillsExtended.Config;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Helpers;
 
 // GameWorld owns this component for one running raid, including headless raids.
-public sealed class RaidMemory : MonoBehaviour
+public sealed class RaidMemory(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private static RaidMemory _current;
 
@@ -40,7 +40,7 @@ public sealed class RaidMemoryStartPatch : ModulePatch
     [PatchPostfix]
     private static void Postfix(GameWorld __instance)
     {
-        if (__instance is not HideoutGameWorld && !__instance.GetComponent<RaidMemory>())
+        if (__instance.TryCast<HideoutGameWorld>() == null && !__instance.GetComponent<RaidMemory>())
             __instance.gameObject.AddComponent<RaidMemory>();
     }
 }

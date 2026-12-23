@@ -5,7 +5,6 @@ using Fika.Core.Modding.Events;
 using Fika.Core.Networking;
 using Fika.Core.Networking.LiteNetLib;
 using Fika.Core.Networking.LiteNetLib.Utils;
-using Newtonsoft.Json;
 using SkillsExtended.Hacking;
 using SkillsExtended.Skills.Hacking;
 
@@ -71,7 +70,7 @@ internal static class ElectronicsFikaBridge
             return;
         }
 
-        var packet = new ElectronicsRequestPacket { Json = JsonConvert.SerializeObject(request) };
+        var packet = new ElectronicsRequestPacket { Json = SkillsExtended.Helpers.ConfigurationJson.Serialize(request) };
         _client.SendData(ref packet, DeliveryMethod.ReliableOrdered, false);
     }
 
@@ -79,7 +78,7 @@ internal static class ElectronicsFikaBridge
     {
         try
         {
-            var request = JsonConvert.DeserializeObject<HackRequest>(packet.Json);
+            var request = SkillsExtended.Helpers.ConfigurationJson.Deserialize<HackRequest>(packet.Json);
             // Validate against Fika's connection handshake, never its display-name Tag.
             if (request == null || !FikaPeerIdentity.Peers.Matches(peer, request.Actor))
             {
@@ -99,7 +98,7 @@ internal static class ElectronicsFikaBridge
         try
         {
             ElectronicsRuntime.Instance?.Receive(
-                JsonConvert.DeserializeObject<HackReply>(packet.Json)
+                SkillsExtended.Helpers.ConfigurationJson.Deserialize<HackReply>(packet.Json)
             );
         }
         catch (Exception e)
@@ -116,8 +115,8 @@ internal static class ElectronicsFikaBridge
         }
 
         // Send snapshots, never the authority's mutable board. Hide unexplored contents and RNG state.
-        var snapshot = JsonConvert.DeserializeObject<HackReply>(
-            JsonConvert.SerializeObject(reply)
+        var snapshot = SkillsExtended.Helpers.ConfigurationJson.Deserialize<HackReply>(
+            SkillsExtended.Helpers.ConfigurationJson.Serialize(reply)
         )!;
         if (snapshot.Board != null)
         {
@@ -133,7 +132,7 @@ internal static class ElectronicsFikaBridge
             }
         }
 
-        var packet = new ElectronicsReplyPacket { Json = JsonConvert.SerializeObject(snapshot) };
+        var packet = new ElectronicsReplyPacket { Json = SkillsExtended.Helpers.ConfigurationJson.Serialize(snapshot) };
         _server.SendData(ref packet, DeliveryMethod.ReliableOrdered, false);
     }
 }

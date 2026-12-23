@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../SkillsExtended.Common/SkillsExtended.Common.csproj" />
+    <Compile Include="../../Client/SkillsExtended.Client.API/ExtendedBuffId.cs" Link="Production/ExtendedBuffId.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.API/SkillsExtendedManager.cs" Link="Production/SkillsExtendedManager.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Core/SkillLists.cs" Link="Production/SkillLists.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Practice/PracticeSettings.cs" Link="Production/PracticeSettings.cs" />

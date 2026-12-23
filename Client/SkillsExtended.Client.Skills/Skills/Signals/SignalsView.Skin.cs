@@ -45,7 +45,7 @@ public sealed partial class SignalsView
         float bevel = 1
     )
     {
-        var g = Rect(name, parent, x, y, w, h).gameObject.AddComponent<PdaSurface>();
+        var g = Rect(name, parent, x, y, w, h).gameObject.AddMesh<PdaSurface>();
         g.Top = top;
         g.Bottom = bottom;
         g.Corner = corner;
@@ -114,7 +114,7 @@ public sealed partial class SignalsView
         );
         face.raycastTarget = true;
         var button = face.gameObject.AddComponent<Button>();
-        button.targetGraphic = face;
+        button.targetGraphic = face.HitTarget;
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         var colors = button.colors;
         colors.normalColor = new Color(.82f, .88f, .85f);
@@ -198,7 +198,7 @@ public sealed partial class SignalsView
         for (var i = 0; i < 3; i++)
             Bar(thumbRect, "Grip", 6 + i * 4, 8, 1, 14, new Color(.09f, .17f, .14f));
         slider.handleRect = thumbRect;
-        slider.targetGraphic = thumb;
+        slider.targetGraphic = thumb.HitTarget;
         slider.minValue = min;
         slider.maxValue = max;
         slider.value = value;
@@ -207,12 +207,7 @@ public sealed partial class SignalsView
 
     private void BuildScreen()
     {
-        var template = HackingView.PdaAsset<GameObject>("ElectronicsUi");
-        _font = template
-            ? template.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.font)?.font
-            : null;
-        if (!_font || !_font.atlasTexture)
-            throw new InvalidOperationException("PDA font asset is unavailable.");
+        _font = PdaFont.Get();
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 32000;
@@ -363,7 +358,7 @@ public sealed partial class SignalsView
         );
         _spectrumTitle = Label(spectrumCard.transform, LocalizedText.Get("SkillsExtended.SignalsView.Skin.SpectrumMhz"), 16, 7, 342, 24, 13);
         _spectrum = Rect("Live spectrum", spectrumCard.transform, 16, 40, 342, 96)
-            .gameObject.AddComponent<SignalGraphic>();
+            .gameObject.AddMesh<SignalGraphic>();
         _spectrum.View = this;
         _spectrum.Spectrum = true;
         _spectrum.raycastTarget = false;
@@ -443,7 +438,7 @@ public sealed partial class SignalsView
         Label(plotCard.transform, LocalizedText.Get("SkillsExtended.SignalsView.Skin.BearingPlot"), 18, 8, 400, 25, 14);
         Label(plotCard.transform, LocalizedText.Get("SkillsExtended.SignalsView.Skin.NNorthUp"), 552, 8, 168, 25, 12, true);
         _plot = Rect("Bearing plot", plotCard.transform, 18, 44, 702, 326)
-            .gameObject.AddComponent<SignalGraphic>();
+            .gameObject.AddMesh<SignalGraphic>();
         _plot.View = this;
         _plot.raycastTarget = false;
         _plotStatus = Label(plotCard.transform, "", 18, 380, 700, 28, 13);

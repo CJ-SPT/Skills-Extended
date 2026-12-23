@@ -3,7 +3,7 @@ using System.Reflection;
 using EFT;
 using EFT.InputSystem;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Hacking;
 
@@ -14,7 +14,7 @@ public class ElectronicsAxesPatch : ModulePatch
         AccessTools.Method(typeof(GamePlayerOwner), "TranslateAxes");
 
     [PatchPrefix]
-    public static bool Prefix(GamePlayerOwner __instance, ref float[] __0)
+    public static bool Prefix(GamePlayerOwner __instance, Il2CppStructArray<float> __0)
     {
         var view = HackingView.Current;
         if (!view || !view.InRaid || !__instance.Player.IsYourPlayer)
@@ -23,7 +23,7 @@ public class ElectronicsAxesPatch : ModulePatch
         }
 
         var movement = __0.Length >= 2 && (Math.Abs(__0[0]) > .01f || Math.Abs(__0[1]) > .01f);
-        Array.Clear(__0, 0, __0.Length);
+        __0.AsSpan().Clear();
         if (movement)
         {
             view.Abort();

@@ -1,4 +1,7 @@
-param([string]$TarkovDir = 'F:\SPT 4.1.x')
+param(
+    [string]$TarkovDir = (Join-Path $PSScriptRoot '..\..\..\..'),
+    [switch]$InstalledConfig
+)
 
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
@@ -10,7 +13,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
 $fixture = Join-Path $repo ('artifacts\tests\server-enums-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixture | Out-Null
 Copy-Item -Path (Join-Path $PSScriptRoot 'bin\Release\net10.0\*') -Destination $fixture -Recurse
-Add-Type -Path (Join-Path $TarkovDir 'BepInEx\core\Mono.Cecil.dll')
+Add-Type -Path (Join-Path $fixture 'Mono.Cecil.dll')
 $corePath = Join-Path $fixture 'SPTarkov.Server.Core.dll'
 $reader = [Mono.Cecil.ReaderParameters]::new()
 $reader.InMemory = $true
@@ -36,6 +39,7 @@ try
 }
 finally { $core.Dispose() }
 
-$env:SKILLS_EFT_ROOT = $TarkovDir
-dotnet (Join-Path $fixture 'SkillsExtended.ElectronicsTests.dll')
+$env:SKILLS_EFT_ROOT = (Resolve-Path -LiteralPath $TarkovDir).Path
+$testArgs = @(if ($InstalledConfig) { '--installed-config' })
+dotnet (Join-Path $fixture 'SkillsExtended.ElectronicsTests.dll') @testArgs
 if ($LASTEXITCODE -ne 0) { throw 'Serialization checks failed.' }

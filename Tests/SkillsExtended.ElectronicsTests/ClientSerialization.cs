@@ -1,7 +1,5 @@
-using System.Reflection;
-using System.Runtime.Loader;
 using Mono.Cecil;
-using Newtonsoft.Json;
+using System.Text.Json;
 using SPTarkov.Server.Core.Models.Eft.Match;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Utils;
@@ -17,39 +15,13 @@ internal static class ClientSerialization
                 "Server enum extension missing. Run Run-SerializationChecks.ps1 to prepare the isolated server fixture."
             );
         }
-        var root = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? @"F:\SPT 4.1.x";
-        AssemblyLoadContext.Default.Resolving += (_, name) =>
-        {
-            foreach (
-                var directory in new[]
-                {
-                    "EscapeFromTarkov_Data/Managed",
-                    "BepInEx/core",
-                    "BepInEx/plugins/spt",
-                }
-            )
-            {
-                var file = Path.Combine(root, directory, name.Name + ".dll");
-                if (File.Exists(file))
-                {
-                    return AssemblyLoadContext.Default.LoadFromAssemblyPath(file);
-                }
-            }
-
-            return null;
-        };
-        using var resolver = new DefaultAssemblyResolver();
-        resolver.AddSearchDirectory(Path.Combine(root, "EscapeFromTarkov_Data/Managed"));
-        resolver.AddSearchDirectory(Path.Combine(root, "BepInEx/core"));
-        resolver.AddSearchDirectory(Path.GetDirectoryName(typeof(object).Assembly.Location));
+        var root = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? Path.GetFullPath("../..");
         using var original = AssemblyDefinition.ReadAssembly(
-            Path.Combine(root, "EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll"),
-            new ReaderParameters { AssemblyResolver = resolver }
-        );
-        var localBase = original.MainModule.GetType("EFT.LocalGame").BaseType.Resolve();
+            Path.Combine(root, "BepInEx/interop/Assembly-CSharp.dll"));
+        var localBase = original.MainModule.GetType("EFT.BaseLocalGame`1");
         var lootBoundary = localBase.Methods.Single(m => m.Name == "SpawnLoot");
         if (
-            lootBoundary.ReturnType.FullName != "System.Threading.Tasks.Task"
+            lootBoundary.ReturnType.FullName != "Il2CppSystem.Threading.Tasks.Task"
             || lootBoundary.Parameters.Count != 1
         )
             throw new Exception("Signals loot initialization boundary changed.");
@@ -74,9 +46,10 @@ internal static class ClientSerialization
                 "_interactableObjectsForNetSync",
             }
         )
-            if (!nativeWorld.Fields.Any(f => f.Name == name))
+            if (!nativeWorld.Properties.Any(f => f.Name == name))
                 throw new Exception("Signals native interaction registry changed: " + name);
         var fikaPath = Path.Combine(root, "BepInEx/plugins/Fika/Fika.Core.dll");
+        if (!File.Exists(fikaPath)) fikaPath = "artifacts/references/Fika.Core.dll";
         if (File.Exists(fikaPath))
         {
             using var fika = AssemblyDefinition.ReadAssembly(fikaPath);
@@ -102,116 +75,17 @@ internal static class ClientSerialization
                 throw new Exception("Fika headless loot initialization boundary changed.");
             Console.WriteLine("Installed Fika headless loot boundary and world property passed.");
         }
-        // Start from the unpatched game assembly, not a dump containing an older local prepatch.
-        // Invoke the production enum patch on an in-memory copy. Never overwrite installed assemblies.
-        var patch = typeof(SkillsExtended.SkillsExtendedPatcher).GetMethod(
-            "PatchHacking",
-            BindingFlags.Static | BindingFlags.NonPublic
-        );
-        patch.Invoke(null, new object[] { original });
-        // Reapplying must retain one named entry at each reserved numeric ID.
-        patch.Invoke(null, new object[] { original });
-        foreach (
-            var (typeName, name, number, wireName) in new[]
-            {
-                ("EFT.ESkillId", "Hacking", 200, "Hacking"),
-                ("EFT.EBuffId", "HackingCoherence", 1028, "HackingCoherence"),
-                ("EFT.EBuffId", "HackingStrength", 1029, "HackingStrength"),
-                ("EFT.EBuffId", "HackingUtilitySlots", 1030, "HackingUtilitySlots"),
-            }
-        )
-        {
-            var type = original.MainModule.GetType(typeName);
-            var field = type.Fields.Single(f =>
-                f.HasConstant && Convert.ToInt32(f.Constant) == number
-            );
-            var attribute = field.CustomAttributes.Single(a =>
-                a.AttributeType.FullName == "EFT.JsonEnumNameAttribute"
-            );
-            if (
-                field.Name != name
-                || (string)attribute.ConstructorArguments[0].Value != wireName
-                || type.Fields.Any(f => f.Name.StartsWith("Electronics", StringComparison.Ordinal))
-            )
-            {
-                throw new Exception(
-                    $"Hacking identifier contract failed: {typeName}.{name} = {number}"
-                );
-            }
-        }
-        var signalsPatch = typeof(SkillsExtended.SkillsExtendedPatcher).GetMethod(
-            "PatchSignals",
-            BindingFlags.Static | BindingFlags.NonPublic
-        )!;
-        signalsPatch.Invoke(null, new object[] { original });
-        signalsPatch.Invoke(null, new object[] { original });
-        foreach (
-            var pair in new[]
-            {
-                ("EFT.ESkillId", "SignalsIntelligence", 201),
-                ("EFT.EBuffId", "SignalsBearingAccuracy", 1031),
-                ("EFT.EBuffId", "SignalsTuningTolerance", 1032),
-                ("EFT.EBuffId", "SignalsReadingMemory", 1033),
-            }
-        )
-        {
-            var field = original
-                .MainModule.GetType(pair.Item1)
-                .Fields.Single(f => f.HasConstant && Convert.ToInt32(f.Constant) == pair.Item3);
-            if (field.Name != pair.Item2)
-                throw new Exception("Signals enum contract failed.");
-        }
-        using var stream = new MemoryStream();
-        original.Write(stream);
-        stream.Position = 0;
-        var game = AssemblyLoadContext.Default.LoadFromStream(stream);
-        var idType = game.GetType("EFT.ESkillId", true);
-        if (Enum.GetUnderlyingType(idType) != typeof(byte))
-        {
-            throw new Exception("Skill enum storage changed.");
-        }
-
-        var value = Enum.ToObject(idType, 200);
-        // Raid saves use EftJsonConverters, whose fallback for ESkillId is StringEnumConverter.
-        // The explicit EFT.EnumConverter below is not the normal raid-save path.
-        var saveConverters = (JsonConverter[])
-            game.GetType("EFT.EftJsonConverters", true).GetField("Converters").GetValue(null);
-        var saveWire = JsonConvert.SerializeObject(value, saveConverters);
-        if (saveWire != "\"Hacking\"")
-        {
-            throw new Exception("Raid-save skill ID lost numeric identity: " + saveWire);
-        }
-
-        var descriptorType = game.GetType("EFT.SkillsDescriptor+SkillInfoDescriptor", true);
-        var descriptors = Array.CreateInstance(descriptorType, 53);
-        var stockIds = Enum.GetValues(idType)
-            .Cast<object>()
-            .Where(id => Convert.ToInt32(id) != 200)
-            .ToArray();
-        foreach (var stockId in stockIds)
-        {
-            if (
-                JsonConvert.SerializeObject(stockId, saveConverters)
-                != JsonConvert.SerializeObject(stockId.ToString())
-            )
-            {
-                throw new Exception("Stock skill wire name changed: " + stockId);
-            }
-        }
-
-        for (var i = 0; i < descriptors.Length; i++)
-        {
-            var descriptor = Activator.CreateInstance(descriptorType);
-            descriptorType.GetField("Id").SetValue(descriptor, i == 52 ? value : stockIds[i]);
-            descriptorType.GetField("Progress").SetValue(descriptor, i == 52 ? 321f : 123f);
-            descriptorType.GetField("PointsEarnedDuringSession").SetValue(descriptor, 7f);
-            descriptors.SetValue(descriptor, i);
-        }
-
-        var requestWire = JsonConvert.SerializeObject(
-            new { results = new { profile = new { Skills = new { Common = descriptors } } } },
-            saveConverters
-        );
+        // Interop methods require a running Unity player. Verify their metadata here,
+        // then pass the corresponding profile JSON through SPT's real serializer.
+        var ids = original.MainModule.GetType("EFT.ESkillId");
+        if (ids.Fields.Single(f => f.Name == "value__").FieldType.FullName != "System.Byte"
+            || ids.Fields.Any(f => f.HasConstant && Convert.ToInt32(f.Constant) is 200 or 201))
+            throw new Exception("Reserved skill IDs collide with EFT.");
+        var stock = ids.Fields.Where(f => f.HasConstant).Take(52)
+            .Select(f => new { Id = f.Name, Progress = 123f, PointsEarnedDuringSession = 7f });
+        var descriptors = stock.Append(new { Id = "Hacking", Progress = 321f, PointsEarnedDuringSession = 7f });
+        var requestWire = JsonSerializer.Serialize(
+            new { results = new { profile = new { Skills = new { Common = descriptors } } } });
         var json = new JsonUtil([new SptJsonConverterRegistrator()]);
         foreach (var stockId in Enum.GetValues<SkillTypes>())
         {
@@ -292,79 +166,20 @@ internal static class ClientSerialization
                 );
             }
         }
-        var loadedDescriptors = (Array)
-            JsonConvert.DeserializeObject(
-                json.Serialize(savedSkills),
-                descriptors.GetType(),
-                saveConverters
-            );
-        var loadedHacking = loadedDescriptors.GetValue(52);
-        if (
-            Convert.ToInt32(descriptorType.GetField("Id").GetValue(loadedHacking)) != 200
-            || (float)descriptorType.GetField("Progress").GetValue(loadedHacking) != 321f
-        )
+        foreach (var (id, name) in new[] { (200, "Hacking"), (201, "SignalsIntelligence") })
         {
-            throw new Exception("Saved Hacking progress did not reload in the client.");
-        }
-
-        var converter = (JsonConverter)
-            Activator.CreateInstance(
-                game.GetType("EFT.EnumConverter`1", true).MakeGenericType(idType)
-            );
-        var wire = JsonConvert.SerializeObject(value, converter);
-        if (wire != "\"Hacking\"")
-        {
-            throw new Exception("Client skill ID lost numeric identity: " + wire);
-        }
-
-        var serverId = json.Deserialize<SkillTypes>(wire);
-        if ((int)serverId != 200)
-        {
-            throw new Exception("Server rejected client skill ID.");
-        }
-
-        var serverWire = System.Text.Json.JsonSerializer.Serialize(serverId);
-        var clientId = JsonConvert.DeserializeObject(serverWire, idType, converter);
-        if (Convert.ToByte(clientId) != 200)
-        {
-            throw new Exception("Client rejected server numeric ID.");
-        }
-
-        var signalValue = Enum.ToObject(idType, 201);
-        var signalDescriptor = Activator.CreateInstance(descriptorType);
-        descriptorType.GetField("Id").SetValue(signalDescriptor, signalValue);
-        descriptorType.GetField("Progress").SetValue(signalDescriptor, 417f);
-        var signalRequestWire = JsonConvert.SerializeObject(
-            new
+            foreach (var input in new[] { id.ToString(), JsonSerializer.Serialize(name) })
             {
-                results = new
-                {
-                    profile = new { Skills = new { Common = new[] { signalDescriptor } } },
-                },
-            },
-            saveConverters
-        );
-        var signalRequest = json.Deserialize<EndLocalRaidRequestData>(signalRequestWire);
-        var savedSignal = json.Deserialize<EndLocalRaidRequestData>(json.Serialize(signalRequest))
-            .Results.Profile.Skills.Common.Single();
-        var back = JsonConvert.DeserializeObject(
-            json.Serialize(savedSignal),
-            descriptorType,
-            saveConverters
-        );
-        if (
-            (int)savedSignal.Id != 201
-            || savedSignal.Progress != 417
-            || Convert.ToInt32(descriptorType.GetField("Id").GetValue(back)) != 201
-            || JsonConvert.SerializeObject(signalValue, converter) != "\"SignalsIntelligence\""
-        )
-            throw new Exception("Signals raid-save/profile/client roundtrip failed.");
-        Console.WriteLine(
-            "Signals Intelligence 201: real client converter, raid-end request, server persistence and client reload passed."
-        );
-
-        Console.WriteLine(
-            "Hacking identifiers verified; actual EFT save converters -> SPT raid-end request -> saved profile -> client reload passed (Hacking = 200, index 52). Stock skill names, legacy numeric saves, compact/indented JSON, and explicit EnumConverter roundtrip passed."
-        );
+                var wire = """{"results":{"profile":{"Skills":{"Common":[{"Id":ID,"Progress":417}]}}}}"""
+                    .Replace("ID", input);
+                var raid = json.Deserialize<EndLocalRaidRequestData>(wire);
+                var stored = json.Deserialize<EndLocalRaidRequestData>(json.Serialize(raid))
+                    .Results.Profile.Skills.Common.Single();
+                if ((int)stored.Id != id || stored.Progress != 417 ||
+                    JsonDocument.Parse(json.Serialize(stored)).RootElement.GetProperty("Id").GetString() != name)
+                    throw new Exception(name + " raid-save/profile roundtrip failed.");
+            }
+        }
+        Console.WriteLine("SPT 5.0 skill profiles preserve names, numeric IDs and raid progress. Client interop signatures verified.");
     }
 }

@@ -67,7 +67,7 @@ namespace UnityEngine
 
 namespace UnityEngine.UI
 {
-    public abstract class MaskableGraphic
+    public abstract class UiMesh<T>
     {
         protected void SetVerticesDirty() { }
 

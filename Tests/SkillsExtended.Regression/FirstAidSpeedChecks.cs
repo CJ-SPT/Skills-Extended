@@ -80,7 +80,13 @@ internal static class FirstAidSpeedChecks
             {
                 var time = 10f;
                 var speed = 2f;
-                HealthEffectUseTimePatch.PostFix(ref time, component);
+                var treatment = new EFT.HealthSystem.ActiveHealthController.MedEffect
+                {
+                    WorkStateTime = time, WholeTime = time + 1
+                };
+                HealthEffectUseTimePatch.PostFix(component.Item, treatment);
+                time = treatment.WorkStateTime;
+                check(treatment.WholeTime == time + 1, "Medical timing preserves non-work phases");
                 SpawnPatch.PreFix(controller, ref speed);
                 check(Math.Abs(time - expectedTime) < 0.00001f, label + " use time");
                 check(Math.Abs(speed - expectedSpeed) < 0.00001f, label + " animation speed");

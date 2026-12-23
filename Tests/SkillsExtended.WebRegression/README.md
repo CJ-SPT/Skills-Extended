@@ -13,6 +13,10 @@ fixtures, an in-memory profile store, a temporary filesystem directory, and Blaz
 offline renderers. They do not launch SPT or the game, deploy files, or touch installed
 profiles/configuration.
 
+The suite also loads shipped items, crafting recipes, achievements and locales
+through the same SPT 5.0 JSON serializer and model types used by the server at startup.
+Both the lockpick and PDA must deserialize as ordinary workbench productions.
+
 Coverage includes all shipped settings, nested draft isolation, dirty state, discard,
 numeric validation and culture, concurrent/external edits, staged replacement failures,
 rollback and retry, PMC/Scav separation, fractional progress preservation, profile

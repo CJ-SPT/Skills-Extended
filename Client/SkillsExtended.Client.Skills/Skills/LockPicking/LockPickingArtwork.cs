@@ -108,7 +108,7 @@ internal sealed class LockPickingArtwork : IDisposable
                 anisoLevel = 8,
                 filterMode = FilterMode.Trilinear,
             };
-            if (!texture.LoadImage(buffer.ToArray(), true))
+            if (!ImageConversion.LoadImage(texture, (Il2CppStructArray<byte>)buffer.ToArray(), true))
                 throw new InvalidDataException("Invalid picking texture.");
             return texture;
         }
@@ -156,14 +156,14 @@ internal sealed class LockPickingArtwork : IDisposable
         _target.Create();
         _camera.targetTexture = _target;
         image.texture = _target;
-        _reflection = StudioReflection();
-        var probe = Child("Local material reflections").AddComponent<ReflectionProbe>();
-        probe.transform.localScale = Vector3.one / StudioScale;
-        probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
-        probe.customBakedTexture = _reflection;
-        probe.size = Vector3.one * 3 * StudioScale;
-        probe.blendDistance = 0;
-        probe.intensity = .8f;
+        _reflection = TryStudioReflection();
+        if (!_reflection)
+        {
+            // Keep metal details legible even without an environment map.
+            _material.SetTexture("_EmissionMap", _albedo);
+            _material.SetColor("_EmissionColor", new Color(.15f, .16f, .18f));
+            _material.EnableKeyword("_EMISSION");
+        }
         Light("Soft key", new Vector3(-.22f, .2f, -.3f), new Color(1, .94f, .85f), 1.05f);
         Light("Soft fill", new Vector3(.22f, -.02f, -.25f), new Color(.80f, .89f, 1), .55f);
         _backingMaterial = new Material(shader) { color = new Color(.075f, .09f, .095f) };
@@ -212,7 +212,9 @@ internal sealed class LockPickingArtwork : IDisposable
         renderer.sharedMaterial = _material;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-        renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Simple;
+        renderer.reflectionProbeUsage = _reflection
+            ? UnityEngine.Rendering.ReflectionProbeUsage.Simple
+            : UnityEngine.Rendering.ReflectionProbeUsage.Off;
         return go.transform;
     }
 
@@ -285,13 +287,54 @@ internal sealed class LockPickingArtwork : IDisposable
             UnityEngine.Object.Destroy(_reflection);
     }
 
-    private static Cubemap StudioReflection()
+    private Cubemap TryStudioReflection()
     {
         const int size = 64;
-        var cube = new Cubemap(size, TextureFormat.RGBAHalf, true)
+        Cubemap cube = null;
+        Texture2D faceTexture = null;
+        GameObject probeObject = null;
+        try
         {
-            name = "Picking softbox reflections",
-        };
+            if ((SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.DifferentTypes) == 0)
+                return null;
+
+            cube = new Cubemap(size, TextureFormat.RGBAHalf, true) { name = "Picking softbox reflections" };
+            // EFT's Unity player strips Cubemap.ApplyImpl. Upload through one reusable
+            // linear Texture2D and copy the complete mip chain to each cube face.
+            faceTexture = new Texture2D(size, size, TextureFormat.RGBAHalf, true, true)
+            {
+                ignoreMipmapLimit = true,
+            };
+            FillReflection(cube, faceTexture, size);
+            probeObject = Child("Local material reflections");
+            var probe = probeObject.AddComponent<ReflectionProbe>();
+            probe.transform.localScale = Vector3.one / StudioScale;
+            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+            probe.customBakedTexture = cube;
+            probe.size = Vector3.one * 3 * StudioScale;
+            probe.blendDistance = 0;
+            probe.intensity = .8f;
+            return cube;
+        }
+        catch (Exception ex)
+        {
+            if (probeObject)
+                UnityEngine.Object.Destroy(probeObject);
+            if (cube)
+                UnityEngine.Object.Destroy(cube);
+            SkillsExtendedPlugin.Log.LogWarning($"Using direct lighting for lock picking: {ex.Message}");
+            return null;
+        }
+        finally
+        {
+            if (faceTexture)
+                UnityEngine.Object.Destroy(faceTexture);
+        }
+    }
+
+    private static void FillReflection(Cubemap cube, Texture2D faceTexture, int size)
+    {
+        var pixels = new Color[size * size];
         foreach (
             CubemapFace face in new[]
             {
@@ -304,7 +347,6 @@ internal sealed class LockPickingArtwork : IDisposable
             }
         )
         {
-            var pixels = new Color[size * size];
             for (var y = 0; y < size; y++)
             for (var x = 0; x < size; x++)
             {
@@ -337,9 +379,9 @@ internal sealed class LockPickingArtwork : IDisposable
                 color.a = 1;
                 pixels[y * size + x] = color;
             }
-            cube.SetPixels(pixels, face);
+            faceTexture.SetPixels(pixels);
+            faceTexture.Apply(true, false);
+            Graphics.CopyTexture(faceTexture, 0, cube, (int)face);
         }
-        cube.Apply(true, true);
-        return cube;
     }
 }

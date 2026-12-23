@@ -27,7 +27,8 @@
         "continuous": false,
         "count": 1,
         "productionLimitCount": 0,
-        "isEncoded": false
+        "isEncoded": false,
+        "isCodeProduction": false
     },
     {
         "_id": "66ee2000c1a0000000000001",
@@ -85,6 +86,7 @@
         "continuous": false,
         "count": 1,
         "productionLimitCount": 0,
-        "isEncoded": false
+        "isEncoded": false,
+        "isCodeProduction": false
     }
 ]

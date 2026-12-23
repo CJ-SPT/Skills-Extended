@@ -8,8 +8,7 @@ using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using SkillsExtended.Signals;
 using UnityEngine;
 
@@ -90,14 +89,14 @@ public sealed class SignalsCase : IDisposable
             container.IsInitialized = false;
             container.KeyId = "";
             container.DoorState = EDoorState.Locked;
-            var records = JArray.Parse(manifest.ItemsJson);
+            var records = JsonNode.Parse(manifest.ItemsJson).AsArray();
             var factory = Singleton<ItemFactory>.Instance;
             var root =
                 (
                     inventory == null
                         ? factory.CreateItem(manifest.RootId, manifest.ContainerTemplate, null)
                         : SignalsInventoryCodec.Deserialize(inventory).Deserialize()
-                ) as ContainerCollection;
+                )?.TryCast<ContainerCollection>();
             if (root == null)
                 throw new InvalidOperationException("Signal case inventory unavailable.");
             root.SpawnedInSession = true;
@@ -106,11 +105,11 @@ public sealed class SignalsCase : IDisposable
                 var item = factory.CreateItem((string)record["_id"], (string)record["_tpl"], null);
                 item.SpawnedInSession = true;
                 var grid = root
-                    .Containers.OfType<Grid>()
+                    .Containers.Select(c => c.TryCast<EFT.InventoryLogic.Grid>()).Where(g => g != null)
                     .Single(g => g.ID == (string)record["slotId"]);
-                var location = JsonConvert.DeserializeObject<LocationInGrid>(
-                    record["location"].ToString()
-                );
+                var cell = record["location"];
+                var rotation = Enum.Parse<ItemRotation>(cell["r"].ToString(), true);
+                var location = new LocationInGrid((int)cell["x"], (int)cell["y"], rotation);
                 var added = grid.Add(item, location, false);
                 if (!added.Succeeded)
                     throw new InvalidOperationException("Signal item does not fit: " + added.Error);
@@ -190,8 +189,8 @@ public sealed class SignalsCase : IDisposable
         Face(d, d + height, a + height, a);
         Face(a + height, d + height, c + height, b + height);
         var mesh = new Mesh { name = "Signal cache downward arrow" };
-        mesh.SetVertices(vertices);
-        mesh.SetTriangles(triangles, 0);
+        mesh.vertices = vertices.ToArray();
+        mesh.SetTriangles(triangles.ToArray(), 0);
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         return mesh;
@@ -206,10 +205,7 @@ public sealed class SignalsCase : IDisposable
                 throw new InvalidOperationException("Native network world is unavailable.");
             return;
         }
-        var objects = AccessTools.Field(typeof(World), "_interactiveObjectsDictionary");
-        var registry = (Dictionary<string, WorldInteractiveObject>)objects.GetValue(world);
-        if (registry == null)
-            objects.SetValue(world, registry = new Dictionary<string, WorldInteractiveObject>());
+        var registry = world._interactiveObjectsDictionary ??= new();
         if (registry.TryGetValue(Container.Id, out var existing) && existing != Container)
             throw new InvalidOperationException(
                 "Signal interaction identity is already registered."
@@ -230,13 +226,10 @@ public sealed class SignalsCase : IDisposable
         _registeredWorld = world;
         if (!existing)
             world.RegisterWorldInteractionObject(Container);
-        var sync = AccessTools.Field(typeof(World), "_interactableObjectsForNetSync");
-        var entries =
-            (WorldInteractiveObject[])sync.GetValue(world) ?? Array.Empty<WorldInteractiveObject>();
+        var entries = world._interactableObjectsForNetSync?.ToArray() ?? Array.Empty<WorldInteractiveObject>();
         if (!entries.Contains(Container))
-            sync.SetValue(world, entries.Concat(new[] { Container }).ToArray());
-        var ids = AccessTools.Field(typeof(World), "_interactables");
-        var map = (IDictionary<string, int>)ids.GetValue(world);
+            world._interactableObjectsForNetSync = entries.Append(Container).ToArray();
+        var map = world._interactables;
         if (map != null)
             map[Container.Id] = Container.NetId;
     }
@@ -260,19 +253,10 @@ public sealed class SignalsCase : IDisposable
     {
         if (_registeredWorld && Container)
         {
-            (
-                (IDictionary<string, WorldInteractiveObject>)
-                    AccessTools
-                        .Field(typeof(World), "_interactiveObjectsDictionary")
-                        .GetValue(_registeredWorld)
-            )?.Remove(Container.Id);
-            (
-                (IDictionary<string, int>)
-                    AccessTools.Field(typeof(World), "_interactables").GetValue(_registeredWorld)
-            )?.Remove(Container.Id);
-            var sync = AccessTools.Field(typeof(World), "_interactableObjectsForNetSync");
-            if (sync.GetValue(_registeredWorld) is WorldInteractiveObject[] entries)
-                sync.SetValue(_registeredWorld, entries.Where(obj => obj != Container).ToArray());
+            _registeredWorld._interactiveObjectsDictionary?.Remove(Container.Id);
+            _registeredWorld._interactables?.Remove(Container.Id);
+            if (_registeredWorld._interactableObjectsForNetSync is { } entries)
+                _registeredWorld._interactableObjectsForNetSync = entries.Where(obj => obj != Container).ToArray();
         }
         if (Container && _world)
         {

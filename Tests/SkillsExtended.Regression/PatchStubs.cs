@@ -28,7 +28,7 @@ namespace HarmonyLib
     }
     public class HarmonyAfterAttribute(string[] ids) : Attribute { public string[] Ids { get; } = ids; }
 }
-namespace SPT.Reflection.Patching
+namespace SPTushonka.Reflection.Patching
 {
     public abstract class ModulePatch
     {
@@ -71,6 +71,15 @@ namespace JsonType
 namespace EFT.HealthSystem
 {
     public interface IHealthEffect;
+    public class ActiveHealthController
+    {
+        public void DoMedEffect() { }
+        public class MedEffect : IHealthEffect
+        {
+            public float WorkStateTime { get; set; }
+            public float WholeTime { get; set; }
+        }
+    }
     public interface IBleeding : IHealthEffect;
     public interface IPain : IHealthEffect;
     public interface IIntoxication : IHealthEffect;
@@ -104,6 +113,7 @@ namespace EFT.InventoryLogic
     {
         public Item Item = new();
         public float UseTime { get; set; }
+        public float UseTimeFor() => UseTime;
         public Dictionary<EDamageEffectType, JsonType.DamageEffectSpecification> DamageEffects { get; set; }
     }
 }
@@ -153,7 +163,7 @@ namespace EFT
     public class ObstacleCollider
     {
         public EPhysicalCondition ConditionsMask;
-        public bool HasSwampSpeedLimit;
+        public bool _hasSwampSpeedLimit;
     }
     public class MovementContext
     {
@@ -165,7 +175,7 @@ namespace EFT
         public bool Sprint = true;
         public EPhysicalCondition Conditions;
         public List<ObstacleCollider> _enteredObstacles = [];
-        public void ClampSpeed() { }
+        public void SetCharacterMovementSpeed(float speed, bool force) { }
         public void RefreshObstacleRestrictions() { }
         public bool PhysicalConditionIs(EPhysicalCondition condition) => (Conditions & condition) != 0;
         public void SetPhysicalCondition(EPhysicalCondition condition, bool value) => Conditions = value ? Conditions | condition : Conditions & ~condition;

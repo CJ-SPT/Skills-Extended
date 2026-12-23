@@ -1,17 +1,10 @@
-﻿using EFT;
+using EFT;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Extensions;
 
 namespace SkillsExtended.Skills.SkillClasses.Physical;
 
-public class EnduranceSkill(SkillManager skillManager)
-    : Skill(
-        skillManager,
-        ESkillId.Endurance,
-        ESkillClass.Physical,
-        GetActions(skillManager),
-        GetBuffs(skillManager)
-    )
+public static class EnduranceSkill
 {
     private static readonly EnduranceData Data = SkillsExtendedPlugin.SkillData.Endurance;
 

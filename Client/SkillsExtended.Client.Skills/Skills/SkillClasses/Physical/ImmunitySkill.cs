@@ -1,24 +1,17 @@
-﻿using EFT;
+using EFT;
 using EFT.HealthSystem;
 using SkillsExtended.Extensions;
 
 namespace SkillsExtended.Skills.SkillClasses.Physical;
 
-public class ImmunitySkill(SkillManager skillManager)
-    : Skill(
-        skillManager,
-        ESkillId.Immunity,
-        ESkillClass.Physical,
-        GetActions(skillManager),
-        GetBuffs(skillManager)
-    )
+public static class ImmunitySkill
 {
     internal static SkillManager.SkillAction[] GetActions(SkillManager skillManager)
     {
         return
         [
             skillManager
-                .HealthNegativeEffect.Where(effect => effect is IIntoxication)
+                .HealthNegativeEffect.Where(effect => effect.TryCast<IIntoxication>() != null)
                 .Factor(skillManager.Settings.Immunity.HealthNegativeEffect),
             skillManager.StimulatorNegativeBuff.Factor(
                 skillManager.Settings.Immunity.StimulatorNegativeBuff

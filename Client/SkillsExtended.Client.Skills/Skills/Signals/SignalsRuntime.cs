@@ -10,10 +10,9 @@ using EFT.Ballistics;
 using EFT.Interactive;
 using EFT.UI;
 using HarmonyLib;
-using Newtonsoft.Json;
 using SkillsExtended.Signals;
 using SkillsExtended.Skills.Hacking;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.Signals;
@@ -26,7 +25,7 @@ public class SignalsEnvelope
     public string Inventory { get; set; }
 }
 
-public sealed partial class SignalsRuntime : MonoBehaviour
+public sealed partial class SignalsRuntime(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     public static SignalsRuntime Instance { get; private set; }
     public static Func<bool> IsAuthority = () => !SkillsExtendedInfo.IsFikaPresent;
@@ -164,7 +163,7 @@ public sealed partial class SignalsRuntime : MonoBehaviour
         if (Authority == null)
             return;
         var player = World
-            .RegisteredPlayers.OfType<Player>()
+            .RegisteredPlayers.Select(entry => entry?.TryCast<Player>()).Where(entry => entry != null)
             .FirstOrDefault(p => p.ProfileId == request.Actor);
         Authority.Process(
             request,
@@ -312,7 +311,7 @@ public sealed partial class SignalsRuntime : MonoBehaviour
         }
         foreach (
             var p in World
-                .RegisteredPlayers.OfType<Player>()
+                .RegisteredPlayers.Select(entry => entry?.TryCast<Player>()).Where(entry => entry != null)
                 .Where(p => IsAuthority() || p.IsYourPlayer)
         )
         {
@@ -395,8 +394,8 @@ public class SignalsInitPatch : ModulePatch
         AccessTools.Method(typeof(GameWorld), nameof(GameWorld.InitLevel));
 
     [PatchPostfix]
-    private static void Postfix(GameWorld __instance, ref Task __result) =>
-        __result = Complete(__result, __instance);
+    private static void Postfix(GameWorld __instance, ref Il2CppSystem.Threading.Tasks.Task __result) =>
+        __result = Complete(__result.AsManaged(), __instance).ToIl2Cpp();
 
     private static async Task Complete(Task task, GameWorld world)
     {
@@ -459,7 +458,7 @@ public class SignalsCaseInteractionPatch : ModulePatch
             {
                 Name = error == null ? LocalizedText.Get("SkillsExtended.SignalsRuntime.PairPdaSignalCache") : LocalizedText.Get("SkillsExtended.SignalsRuntime.SignalCache", error),
                 Disabled = error != null,
-                Action = () => runtime.Open(true),
+                Action = (System.Action)(() => runtime.Open(true)),
             }
         );
     }

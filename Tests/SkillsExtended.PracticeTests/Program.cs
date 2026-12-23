@@ -2,8 +2,10 @@ using System.Reflection;
 using EFT;
 using EFT.InputSystem;
 using EFT.UI;
+using SkillsExtended.Skills.Hacking;
 using SkillsExtended.Skills.Practice;
-using SPT.Reflection.Patching;
+using TMPro;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -92,6 +94,23 @@ foreach (var type in typeof(PracticeCommands).Assembly.GetTypes().Where(t => !t.
         $"{type.Name} has a callback discoverable by installed SPT ModulePatch");
 }
 
+// A deserialized TMP font can be alive even though its atlas is gone.
+var brokenFont = new TMP_FontAsset { name = "ElectronicsFontSharp", atlasTextures = [null] };
+var gameFont = new TMP_FontAsset { name = "Bender" };
+var fallback = new TMP_FontAsset { name = "Alternate" };
+Resources.Loaded = [brokenFont, new TMP_FontAsset { name = "Bender Bold", material = null }, fallback, gameFont];
+TMP_Settings.defaultFontAsset = brokenFont;
+Check(PdaFont.Get() == gameFont, "Prefer a game font with both an atlas and material");
+var nodeLabel = View<TMP_Text>();
+nodeLabel.font = brokenFont;
+nodeLabel.fontSharedMaterial = brokenFont.material;
+nodeLabel.gameObject.SetActive(false);
+PdaFont.Assign(nodeLabel, PdaFont.Get());
+Check(nodeLabel.font == gameFont && nodeLabel.fontSharedMaterial == gameFont.material,
+    "Inactive PDA node labels receive the matching game font and material");
+gameFont.atlasTextures = [];
+Check(PdaFont.Get() == fallback, "Discard cached fonts whose atlas unloaded between minigames");
+
 // Native level44 geometry was inspected read-only. Project its relevant rectangles
 // at the requested resolutions; this tests overlap arithmetic, not live rendering.
 foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (3440, 1440) })
@@ -105,4 +124,4 @@ foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (3440, 1440) 
     Check(9 + footer.sizeDelta.y + 4 < 40 && 9 + footer.sizeDelta.y <= 34,
         "Icon footer clears the next row border and fits the bottom padding");
 }
-Console.WriteLine($"PASS {assertions} practice binding, native input hook and layout checks (offline substitutes; live rendering still required).");
+Console.WriteLine($"PASS {assertions} practice binding, PDA font, input and layout checks (offline substitutes; live rendering still required).");

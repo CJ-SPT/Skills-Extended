@@ -58,9 +58,9 @@ internal sealed partial class DeveloperEditorView
         button.AddToClassList("editor-choice-field"); button.style.alignSelf = Align.Stretch;
         button.style.width = Length.Percent(100); button.style.marginLeft = button.style.marginRight = 0;
         var tree = _bundle.LoadAsset<VisualTreeAsset>(Assets + "choicefield.uxml").CloneTree();
-        var content = tree.Q<Label>("Caption").parent;
-        content.Q<Label>("Caption").text = caption;
-        value = content.Q<Label>("Value");
+        var content = tree.FindElement<Label>("Caption").parent;
+        content.FindElement<Label>("Caption").text = caption;
+        value = content.FindElement<Label>("Value");
         value.text = selected >= 0 && selected < options.Count ? options[selected] : LocalizedText.Get("SkillsExtended.DeveloperEditorControls.Select");
         while (content.childCount > 0) button.Add(content[0]);
         return button;
@@ -80,26 +80,26 @@ internal sealed partial class DeveloperEditorView
         var tree = _bundle.LoadAsset<VisualTreeAsset>(Assets + "choicepopup.uxml").CloneTree();
         var shield = tree.Q("ChoicePanel").parent; shield.RemoveFromHierarchy();
         _menu = shield; _menuAnchor = anchor; Surface.Add(shield);
-        var panel = shield.Q("ChoicePanel"); var search = shield.Q<TextField>("ChoiceSearch");
-        var empty = shield.Q<Label>("ChoiceEmpty"); var list = shield.Q<ListView>("Choices");
+        var panel = shield.Q("ChoicePanel"); var search = shield.FindElement<TextField>("ChoiceSearch");
+        var empty = shield.FindElement<Label>("ChoiceEmpty"); var list = shield.FindElement<ListView>("Choices");
         search.label = LocalizedText.Get("SkillsExtended.Editor.Search");
         empty.text = LocalizedText.Get("SkillsExtended.Editor.NoMatches");
         var matches = new List<int>(); var searching = labels.Length > 10;
         search.style.display = searching ? DisplayStyle.Flex : DisplayStyle.None;
         list.fixedItemHeight = 30; list.selectionType = SelectionType.Single;
-        list.makeItem = () =>
+        list.makeItem = (Func<VisualElement>)(() =>
         {
             var template = _bundle.LoadAsset<VisualTreeAsset>(Assets + "choiceoption.uxml").CloneTree();
-            var option = template.Q<Button>(); option.RemoveFromHierarchy(); option.enableRichText = false;
-            option.clicked += () => Select((int)option.userData); return option;
-        };
-        list.bindItem = (element, row) =>
+            var option = template.FindElement<Button>(); option.RemoveFromHierarchy(); option.enableRichText = false;
+            option.add_clicked((Action)(() => Select(option.userData.Unbox<int>()))); return option;
+        });
+        list.bindItem = (Action<VisualElement, int>)((element, row) =>
         {
-            var index = matches[row]; var option = (Button)element;
+            var index = matches[row]; var option = element.Cast<Button>();
             option.userData = index; option.text = option.tooltip = labels[index];
             option.EnableInClassList("editor-selected", index == selected);
-        };
-        StyleScroll(list.Q<ScrollView>());
+        });
+        StyleScroll(list.FindElement<ScrollView>());
         void Select(int index)
         {
             DismissMenu();
@@ -108,9 +108,12 @@ internal sealed partial class DeveloperEditorView
         void Filter()
         {
             matches = Enumerable.Range(0, labels.Length).Where(i => labels[i].IndexOf(search.value ?? "", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-            list.itemsSource = matches; list.Rebuild();
+            var native = new Il2CppSystem.Collections.Generic.List<int>();
+            foreach (var match in matches) native.Add(match);
+            list.itemsSource = native.Cast<Il2CppSystem.Collections.IList>();
+
             var row = matches.IndexOf(selected); if (row < 0 && matches.Count > 0) row = 0;
-            list.SetSelectionWithoutNotify(row < 0 ? Array.Empty<int>() : new[] { row });
+            list.selectedIndex = row;
             empty.style.display = matches.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             list.style.display = matches.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
             _positionMenu?.Invoke();
@@ -129,9 +132,9 @@ internal sealed partial class DeveloperEditorView
             panel.style.left = position.X; panel.style.top = position.Y;
             panel.style.width = position.Width; panel.style.height = position.Height;
         };
-        search.RegisterValueChangedCallback(_ => Filter());
+        search.OnChange(_ => Filter());
         shield.RegisterCallback<PointerDownEvent>(evt =>
-        { if (evt.target == shield) DismissMenu(); evt.StopPropagation(); });
+        { if (evt.target?.Pointer == shield.Pointer) DismissMenu(); evt.StopPropagation(); });
         shield.RegisterCallback<KeyDownEvent>(evt =>
         {
             if (evt.keyCode == KeyCode.Escape) DismissMenu();
@@ -142,11 +145,11 @@ internal sealed partial class DeveloperEditorView
                 if (matches.Count > 0)
                 {
                     var row = (list.selectedIndex + (evt.keyCode == KeyCode.DownArrow ? 1 : -1) + matches.Count) % matches.Count;
-                    list.SetSelectionWithoutNotify(new[] { row }); list.ScrollToItem(row);
+                    list.selectedIndex = row; list.ScrollToItem(row);
                 }
             }
             else if (evt.keyCode == KeyCode.Tab)
-            { if (searching && !search.Contains(evt.target as VisualElement)) search.Focus(); else list.Focus(); }
+            { if (searching && !search.Contains(evt.target?.TryCast<VisualElement>())) search.Focus(); else list.Focus(); }
             else return;
             evt.StopPropagation(); evt.PreventDefault();
         }, TrickleDown.TrickleDown);

@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using EFT;
 using EFT.InputSystem;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.DeveloperTools;
 
@@ -12,10 +12,10 @@ public sealed class DeveloperEditorAxesPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GamePlayerOwner), "TranslateAxes");
     [PatchPrefix]
-    private static bool Prefix(GamePlayerOwner __instance, float[] __0)
+    private static bool Prefix(GamePlayerOwner __instance, Il2CppStructArray<float> __0)
     {
         if (SkillsDeveloperEditor.Current?.IsOpen != true || __instance.Player?.IsYourPlayer != true) return true;
-        Array.Clear(__0, 0, __0.Length); return false;
+        __0.AsSpan().Clear(); return false;
     }
 }
 public sealed class DeveloperEditorCommandsPatch : ModulePatch
@@ -28,20 +28,9 @@ public sealed class DeveloperEditorCommandsPatch : ModulePatch
         __result = InputNode.ETranslateResult.BlockAll; return false;
     }
 }
-public sealed class DeveloperEditorCursorPatch : ModulePatch
-{
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(PlayerOwner), nameof(PlayerOwner.ShouldLockCursor));
-    [PatchPostfix]
-    private static void Postfix(PlayerOwner __instance, ref ECursorResult __result)
-    {
-        if (SkillsDeveloperEditor.Current?.IsOpen == true && !SkillsDeveloperEditor.Current.Looking
-            && __instance.Player?.IsYourPlayer == true) __result = ECursorResult.ShowCursor;
-    }
-}
-
 public sealed class DeveloperEditorConsoleCommands
 {
-    [EFT.Console.Core.ConsoleCommand("skills_editor", "", "Open the shared developer editor (enable Developer tools first)")]
+    [SPTushonka.Reflection.Commands.ConsoleCommand("skills_editor", description: "Open the shared developer editor (enable Developer tools first)")]
     public static void Open() => SkillsDeveloperEditor.ToggleCurrent();
 }
 
@@ -49,7 +38,7 @@ public sealed class DeveloperEditorInitPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GameWorld), nameof(GameWorld.InitLevel));
     [PatchPostfix]
-    private static void Postfix(GameWorld __instance, ref Task __result) => __result = Complete(__result, __instance);
+    private static void Postfix(GameWorld __instance, ref Il2CppSystem.Threading.Tasks.Task __result) => __result = Complete(__result.AsManaged(), __instance).ToIl2Cpp();
     private static async Task Complete(Task pending, GameWorld world)
     {
         await pending;

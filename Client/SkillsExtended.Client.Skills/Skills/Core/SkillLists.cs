@@ -7,7 +7,7 @@ namespace SkillsExtended.Skills.Core;
 internal static class SkillLists
 {
     public static Skill[] AddMissing(Skill[] existing, params Skill[] additions) =>
-        existing.Concat(additions).GroupBy(skill => skill.Id).Select(group => group.First()).ToArray();
+        existing.Concat(additions).Where(skill => skill != null).DistinctBy(skill => skill.Id).ToArray();
 
     public static Skill[] Insert(Skill[] existing, int index, params Skill[] additions)
     {

@@ -493,7 +493,7 @@ internal static class SignalsChecks
         );
         Check(timed.State.Revision == before, "duplicate sequence is inert");
 
-        var root = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? @"F:\SPT 4.1.x";
+        var root = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? Path.GetFullPath("../..");
         var json = new JsonUtil([new SptJsonConverterRegistrator()]);
         var db = Path.Combine(root, "SPT_Runtime/SPT_Data/database/templates");
         var templates = Activator.CreateInstance<TemplateTable>() with

@@ -1,24 +1,27 @@
 using System.Reflection;
 using System.Collections.Generic;
 using EFT;
+using SkillsExtended.Skills.Hacking;
 using EFT.InputSystem;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.LockPicking;
 
 internal static class PickingPracticeCursor
 {
     internal static bool Active => LockPickingGame.Current && !LockPickingGame.Current.InRaid;
-    private static readonly FieldInfo Decision = typeof(InputManager).GetField(
-        "_shouldLockCursor", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly Dictionary<InputManager, ECursorResult> NativeDecisions = new();
 
     internal static void Override(InputManager manager, ref ECursorResult result)
     {
-        if (!Active) return;
+        if (!LockPickingGame.Current && !ElectronicsCursor.WantsPointer)
+        {
+            NativeDecisions.Remove(manager);
+            return;
+        }
         NativeDecisions[manager] = result;
-        result = ECursorResult.LockCursor;
+        result = LockPickingGame.Current ? ECursorResult.LockCursor : ECursorResult.ShowCursor;
     }
 
     internal static void Release()
@@ -27,22 +30,23 @@ internal static class PickingPracticeCursor
         // the menu's last result before restoring the pointer, avoiding one extra
         // lock/unlock frame when returning from the puzzle to setup.
         foreach (var pair in NativeDecisions)
-            if (pair.Key) Decision.SetValue(pair.Key, pair.Value);
+            if (pair.Key) pair.Key._shouldLockCursor = pair.Value;
         NativeDecisions.Clear();
     }
 }
 
-// Practice has no PlayerOwner: menu/inventory nodes otherwise keep requesting a
-// visible cursor. Set the final native decision, after all input nodes have run.
+// PlayerOwner.ShouldLockCursor shares a native body with unrelated getters.
 internal sealed class PickingPracticeDispatchPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod() =>
-        AccessTools.Method(typeof(InputManager), "DispatchInput");
+        AccessTools.Method(typeof(InputManager), "Update");
 
-    [PatchPostfix]
-    public static void Postfix(InputManager __instance, ref ECursorResult ____shouldLockCursor)
+    [PatchPrefix]
+    public static void Prefix(InputManager __instance)
     {
-        PickingPracticeCursor.Override(__instance, ref ____shouldLockCursor);
+        var result = __instance._shouldLockCursor;
+        PickingPracticeCursor.Override(__instance, ref result);
+        __instance._shouldLockCursor = result;
     }
 }
 
@@ -57,7 +61,7 @@ internal sealed class PickingPracticeVisibilityPatch : ModulePatch
     [PatchPrefix]
     public static void Prefix(ref bool __0)
     {
-        if (PickingPracticeCursor.Active)
-            __0 = false;
+        if (LockPickingGame.Current) __0 = false;
+        else if (ElectronicsCursor.WantsPointer) __0 = true;
     }
 }

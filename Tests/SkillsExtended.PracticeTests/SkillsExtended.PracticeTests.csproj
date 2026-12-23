@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../SkillsExtended.Common/SkillsExtended.Common.csproj" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Electronics/PdaFont.cs" Link="Production/PdaFont.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Practice/PracticeSettings.cs" Link="Production/PracticeSettings.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Practice/PracticeSkillButton.cs" Link="Production/PracticeSkillButton.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Practice/PracticePatches.cs" Link="Production/PracticePatches.cs" />

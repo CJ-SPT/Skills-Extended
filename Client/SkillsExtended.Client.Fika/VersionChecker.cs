@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 using System.Diagnostics;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using SkillsExtended;
@@ -11,7 +11,7 @@ namespace SkillsExtendedFika;
 [AttributeUsage(AttributeTargets.Assembly)]
 public abstract class VersionChecker : Attribute
 {
-    public static bool CheckEftVersion(ManualLogSource logger, ConfigFile config = null)
+    public static bool CheckEftVersion(ManualLogSource logger, ConfigFile? config = null)
     {
         var currentVersion = FileVersionInfo.GetVersionInfo(BepInEx.Paths.ExecutablePath).FilePrivatePart;
         if (currentVersion == SkillsExtendedInfo.TARKOV_VERSION)
@@ -22,7 +22,7 @@ public abstract class VersionChecker : Attribute
         var errorMessage =
             $"ERROR: This version of Skills Extended Fika was built for Tarkov {SkillsExtendedInfo.TARKOV_VERSION}, but you are running {currentVersion}. Please download the correct plugin version.";
         logger.LogError(errorMessage);
-        Chainloader.DependencyErrors.Add(errorMessage);
+        IL2CPPChainloader.Instance.DependencyErrors.Add(errorMessage);
 
         // TypeofThis results in a bogus config entry in the BepInEx config file for the plugin, but it shouldn't hurt anything
         // We leave the "section" parameter empty so there's no section header drawn

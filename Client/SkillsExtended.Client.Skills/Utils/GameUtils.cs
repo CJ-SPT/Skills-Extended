@@ -1,8 +1,7 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
-using JetBrains.Annotations;
 using SkillsExtended.Exceptions;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Utils;
 
 namespace SkillsExtended.Utils;
 
@@ -15,7 +14,7 @@ public static class GameUtils
     public static bool IsInRaid()
     {
         return Singleton<GameWorld>.Instantiated
-            && Singleton<GameWorld>.Instance is not HideoutGameWorld;
+            && Singleton<GameWorld>.Instance.TryCast<HideoutGameWorld>() == null;
     }
 
     public static bool IsScav()
@@ -30,10 +29,9 @@ public static class GameUtils
     public static bool IsInHideout()
     {
         return Singleton<GameWorld>.Instantiated
-            && Singleton<GameWorld>.Instance is HideoutGameWorld;
+            && Singleton<GameWorld>.Instance.TryCast<HideoutGameWorld>() != null;
     }
 
-    [CanBeNull]
     public static GameWorld GetGameWorld(bool throwIfNull = false)
     {
         if (!IsInRaid())
@@ -44,7 +42,6 @@ public static class GameUtils
         return Singleton<GameWorld>.Instance;
     }
 
-    [CanBeNull]
     public static IEftSession GetSession(bool throwIfNull = false)
     {
         var session = ClientAppUtils.GetClientApp().Session;
@@ -57,7 +54,6 @@ public static class GameUtils
         return session;
     }
 
-    [CanBeNull]
     public static Profile GetProfile(EPlayerSide playerSide, bool throwIfNull = false)
     {
         var profile = playerSide switch
@@ -75,13 +71,11 @@ public static class GameUtils
         return profile;
     }
 
-    [CanBeNull]
     public static SkillManager GetSkillManager()
     {
         return IsInRaid() ? GetPlayer()?.Skills : GetProfile(EPlayerSide.Usec)?.Skills;
     }
 
-    [CanBeNull]
     public static Player GetPlayer(bool throwIfNull = false)
     {
         var player = GetGameWorld()?.MainPlayer;

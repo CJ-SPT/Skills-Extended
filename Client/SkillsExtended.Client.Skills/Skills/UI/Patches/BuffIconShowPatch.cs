@@ -1,4 +1,3 @@
-using System.IO;
 using System.Reflection;
 using EFT;
 using EFT.HealthSystem;
@@ -6,32 +5,31 @@ using EFT.InventoryLogic;
 using EFT.Quests;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using UnityEngine;
-using UnityEngine.UI;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.UI.Patches;
 
 internal class BuffIconShowPatch : ModulePatch
 {
-    private static Sprite _cultistChanceSprite;
-
     protected override MethodBase GetTargetMethod()
     {
         return AccessTools.Method(typeof(BuffIcon), nameof(BuffIcon.Show));
     }
 
     [PatchPostfix]
-    public static void Postfix(BuffIcon __instance, SkillManager.Buff buff, Image ____icon)
+    public static void Postfix(BuffIcon __instance, SkillManager.Buff buff)
     {
+        if (!__instance._icon || buff == null)
+            return;
+
         if ((int)buff.Id >= 1031 && (int)buff.Id <= 1033)
         {
-            ____icon.sprite = Signals.SignalsAssets.Icon();
+            __instance._icon.sprite = Signals.SignalsAssets.Icon();
             return;
         }
         if ((int)buff.Id >= 1028 && (int)buff.Id <= 1030)
         {
-            ____icon.sprite = Hacking.HackingView.Icon(
+            __instance._icon.sprite = Hacking.HackingView.Icon(
                 (int)buff.Id == 1028 ? "heart-pulse"
                 : (int)buff.Id == 1029 ? "zap"
                 : "database"
@@ -40,138 +38,118 @@ internal class BuffIconShowPatch : ModulePatch
         }
 
         var staticIcons = EFTHardSettings.Instance.StaticIcons;
-        if (!_cultistChanceSprite)
-        {
-            LoadSprites();
-        }
 
         switch (buff.Id)
         {
-            case EBuffId.FirstAidHealingSpeed:
-                ____icon.sprite = staticIcons.HealEffectSprites.GetValueOrDefault(
+            case ExtendedBuffId.FirstAidHealingSpeed:
+                __instance._icon.sprite = staticIcons.HealEffectSprites.GetValueOrDefault(
                     EHealthFactorType.Energy
                 );
                 break;
-            case EBuffId.FirstAidResourceCost:
-                ____icon.sprite = staticIcons.HealEffectSprites.GetValueOrDefault(
+            case ExtendedBuffId.FirstAidResourceCost:
+                __instance._icon.sprite = staticIcons.HealEffectSprites.GetValueOrDefault(
                     EHealthFactorType.Health
                 );
                 break;
-            case EBuffId.FirstAidMovementSpeedElite:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.FirstAidMovementSpeedElite:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.StressBerserk
                 );
                 break;
-            case EBuffId.FieldMedicineSkillCap:
-                ____icon.sprite = staticIcons.StimulatorBuffSprites.GetValueOrDefault(
+            case ExtendedBuffId.FieldMedicineSkillCap:
+                __instance._icon.sprite = staticIcons.StimulatorBuffSprites.GetValueOrDefault(
                     EStimulatorBuffType.SkillRate
                 );
                 break;
-            case EBuffId.FieldMedicineDurationBonus:
-                ____icon.sprite = staticIcons.StimulatorBuffSprites.GetValueOrDefault(
+            case ExtendedBuffId.FieldMedicineDurationBonus:
+                __instance._icon.sprite = staticIcons.StimulatorBuffSprites.GetValueOrDefault(
                     EStimulatorBuffType.StaminaRate
                 );
                 break;
-            case EBuffId.FieldMedicineChanceBonus:
-                ____icon.sprite = staticIcons.ItemAttributeSprites.GetValueOrDefault(
+            case ExtendedBuffId.FieldMedicineChanceBonus:
+                __instance._icon.sprite = staticIcons.ItemAttributeSprites.GetValueOrDefault(
                     EItemAttributeId.MoneySum
                 );
                 break;
-            case EBuffId.UsecArSystemsErgo:
-            case EBuffId.BearAkSystemsErgo:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.UsecArSystemsErgo:
+            case ExtendedBuffId.BearAkSystemsErgo:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.WeaponErgonomicsBuff
                 );
                 break;
-            case EBuffId.UsecArSystemsRecoil:
-            case EBuffId.BearAkSystemsRecoil:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.UsecArSystemsRecoil:
+            case ExtendedBuffId.BearAkSystemsRecoil:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.WeaponRecoilBuff
                 );
                 break;
-            case EBuffId.LockpickingTimeIncrease:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.LockpickingTimeIncrease:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.CraftingContinueTimeReduce
                 );
                 break;
-            case EBuffId.LockpickingForgivenessAngle:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.LockpickingForgivenessAngle:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.HideoutExtraSlots
                 );
                 break;
-            case EBuffId.LockpickingUseElite:
-                ____icon.sprite = staticIcons.ItemAttributeSprites.GetValueOrDefault(
+            case ExtendedBuffId.LockpickingUseElite:
+                __instance._icon.sprite = staticIcons.ItemAttributeSprites.GetValueOrDefault(
                     EItemAttributeId.KeyUses
                 );
                 break;
-            case EBuffId.SilentOpsIncMeleeSpeed:
-                ____icon.sprite = staticIcons.DamageEffectSprites.GetValueOrDefault(
+            case ExtendedBuffId.SilentOpsIncMeleeSpeed:
+                __instance._icon.sprite = staticIcons.DamageEffectSprites.GetValueOrDefault(
                     EDamageEffectType.Contusion
                 );
                 break;
-            case EBuffId.SilentOpsRedVolume:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.SilentOpsRedVolume:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.CovertMovementSoundVolume
                 );
                 break;
-            case EBuffId.SilentOpsSilencerCostRed:
-                ____icon.sprite = staticIcons.ItemAttributeSprites.GetValueOrDefault(
+            case ExtendedBuffId.SilentOpsSilencerCostRed:
+                __instance._icon.sprite = staticIcons.ItemAttributeSprites.GetValueOrDefault(
                     EItemAttributeId.Loudness
                 );
                 break;
-            case EBuffId.StrengthColliderSpeedBuff:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.StrengthColliderSpeedBuff:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.StrengthBuffSprintSpeedInc
                 );
                 break;
-            case EBuffId.ShadowConnectionsScavCooldownTimeDec:
-            case EBuffId.ShadowConnectionsScavCooldownTimeElite:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.ShadowConnectionsScavCooldownTimeDec:
+            case ExtendedBuffId.ShadowConnectionsScavCooldownTimeElite:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.CharismaFenceRepPenaltyReduction
                 );
                 break;
-            case EBuffId.ShadowConnectionsCultistCircleReturnTimeDec:
-                ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
+            case ExtendedBuffId.ShadowConnectionsCultistCircleReturnTimeDec:
+                __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.CovertMovementSpeed
                 );
                 break;
-            case EBuffId.ScavGenerateAsCultistChance:
-                ____icon.sprite = _cultistChanceSprite;
+            case ExtendedBuffId.ScavGenerateAsCultistChance:
+                __instance._icon.sprite = SkillIcons.Load("CultistBuffIcon.png");
                 break;
-            case EBuffId.UsecNegotiationsPeacekeeperTraderCostDec:
-            case EBuffId.UsecNegotiationsAllTraderCostDec:
-            case EBuffId.BearRawPowerPraporTraderCostDec:
-            case EBuffId.BearRawPowerAllTraderCostDec:
-                ____icon.sprite = staticIcons.BarterSign;
+            case ExtendedBuffId.UsecNegotiationsPeacekeeperTraderCostDec:
+            case ExtendedBuffId.UsecNegotiationsAllTraderCostDec:
+            case ExtendedBuffId.BearRawPowerPraporTraderCostDec:
+            case ExtendedBuffId.BearRawPowerAllTraderCostDec:
+                __instance._icon.sprite = staticIcons.BarterSign;
                 break;
-            case EBuffId.UsecNegotiationRewardMoneyInc:
-                ____icon.sprite = staticIcons.CurrencyTypeSmallSprites.GetValueOrDefault(
+            case ExtendedBuffId.UsecNegotiationRewardMoneyInc:
+                __instance._icon.sprite = staticIcons.CurrencyTypeSmallSprites.GetValueOrDefault(
                     ECurrencyType.RUB
                 );
                 break;
-            case EBuffId.BearRawPowerQuestRewardExpInc:
-                ____icon.sprite = staticIcons.QuestIconTypeSprites.GetValueOrDefault(
+            case ExtendedBuffId.BearRawPowerQuestRewardExpInc:
+                __instance._icon.sprite = staticIcons.QuestIconTypeSprites.GetValueOrDefault(
                     EQuestIconType.Levelling
                 );
                 break;
         }
 
         __instance.UpdateBuff();
-    }
-
-    private static void LoadSprites()
-    {
-        var directory = Path.Combine(
-            Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!,
-            "Images"
-        );
-        var cultistChanceSprite = File.ReadAllBytes(Path.Combine(directory, "CultistBuffIcon.png"));
-        var texture = new Texture2D(2, 2);
-        texture.LoadImage(cultistChanceSprite);
-        _cultistChanceSprite = Sprite.Create(
-            texture,
-            new Rect(0, 0, texture.width, texture.height),
-            new Vector2(0.5f, 0.5f)
-        );
     }
 }

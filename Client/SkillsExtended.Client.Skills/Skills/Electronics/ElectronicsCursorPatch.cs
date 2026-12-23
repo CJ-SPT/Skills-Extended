@@ -1,21 +1,12 @@
-using System.Reflection;
-using EFT;
-using EFT.InputSystem;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using SkillsExtended.DeveloperTools;
+using SkillsExtended.Skills.Signals;
 
 namespace SkillsExtended.Skills.Hacking;
 
-public class ElectronicsCursorPatch : ModulePatch
+internal static class ElectronicsCursor
 {
-    protected override MethodBase GetTargetMethod() =>
-        AccessTools.Method(typeof(PlayerOwner), nameof(PlayerOwner.ShouldLockCursor));
-
-    [PatchPostfix]
-    public static void Postfix(PlayerOwner __instance, ref ECursorResult __result)
-    {
-        var view = HackingView.Current;
-        if (view && view.InRaid && __instance.Player?.IsYourPlayer == true)
-            __result = ECursorResult.ShowCursor;
-    }
+    internal static bool WantsPointer =>
+        (HackingView.Current && HackingView.Current.InRaid) ||
+        (SignalsView.Current && SignalsView.Current.InRaid) ||
+        (SkillsDeveloperEditor.Current?.IsOpen == true && !SkillsDeveloperEditor.Current.Looking);
 }

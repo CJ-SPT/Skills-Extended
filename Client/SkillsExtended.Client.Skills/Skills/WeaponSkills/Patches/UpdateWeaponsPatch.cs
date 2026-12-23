@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -9,7 +9,7 @@ using EFT.UI.Screens;
 using HarmonyLib;
 using SkillsExtended.Models;
 using SkillsExtended.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.WeaponSkills.Patches;
 
@@ -36,14 +36,14 @@ internal class UpdateWeaponsPatch : ModulePatch
         {
             UsecWeaponInstanceIds.Clear();
 
-            StaticManager.BeginCoroutine(UpdateUsecWeapons());
+            StaticManager.BeginCoroutine(UpdateUsecWeapons().ToIl2Cpp());
         }
 
         if (SkillsExtendedPlugin.SkillData.EasternWeapons.Enabled)
         {
             EasternWeaponInstanceIds.Clear();
 
-            StaticManager.BeginCoroutine(UpdateEasternWeapons());
+            StaticManager.BeginCoroutine(UpdateEasternWeapons().ToIl2Cpp());
         }
     }
 
@@ -64,7 +64,7 @@ internal class UpdateWeaponsPatch : ModulePatch
 
         foreach (var item in weapons)
         {
-            if (item is not Weapon weapon)
+            if (item.TryCast<Weapon>() is not { } weapon)
                 continue;
 
             // Store the weapons original values
@@ -139,7 +139,7 @@ internal class UpdateWeaponsPatch : ModulePatch
 
         foreach (var item in weapons)
         {
-            if (item is not Weapon weapon)
+            if (item.TryCast<Weapon>() is not { } weapon)
             {
                 continue;
             }

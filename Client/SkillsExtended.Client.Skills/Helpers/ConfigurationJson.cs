@@ -1,18 +1,23 @@
-using Newtonsoft.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SkillsExtended.Helpers;
 
-/// <summary>Client-side reader for the server's configuration responses.</summary>
+// Mod DTOs are managed objects. The game's Newtonsoft assembly operates on
+// IL2CPP objects and must only be used by the game's own serializer.
 public static class ConfigurationJson
 {
-    public static T Deserialize<T>(string json)
-        where T : class =>
-        JsonConvert.DeserializeObject<T>(
-            json,
-            new JsonSerializerSettings
-            { // Newtonsoft otherwise populates initialized lists/dictionaries. A full server
-                // snapshot must replace those defaults; omitted members still retain defaults.
-                ObjectCreationHandling = ObjectCreationHandling.Replace,
-            }
-        );
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        IncludeFields = true,
+        PropertyNameCaseInsensitive = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static T Deserialize<T>(string json) =>
+        JsonSerializer.Deserialize<T>(json, Options);
+
+    public static string Serialize<T>(T value) =>
+        JsonSerializer.Serialize(value, Options);
 }

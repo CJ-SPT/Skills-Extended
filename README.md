@@ -2,7 +2,7 @@
 
 Skills Extended expands skill progression in **SPT** with new activities, additional skill effects, and configurable bonuses. Pick mechanical locks, bypass electronic door security, and track hidden signal caches using a Modified PDA.
 
-**Core version:** 3.1.1 · **SPT target:** 4.1.x · **Optional Fika integration:** 1.2.2
+**Skills Extended 4.0.0-beta.1** for SPT 5.0.x and EFT 1.3.5.1 (build 48982) · **Optional Fika integration 2.0.0-beta.1**
 
 ## Features
 
@@ -28,11 +28,11 @@ The mod also provides configurable effects for existing physical skills, a web c
 3. Extract the ZIP into your **SPT installation folder**, merging its `BepInEx` and `SPT_Runtime` folders with the existing folders. Do not place the entire archive inside a single plugins or mods directory.
 4. Start the SPT server, then launch the game normally.
 
-Install the complete package. It contains client plugins, a client patcher, server files, and a server enum declaration needed for the added skills.
+The core ZIP includes the IL2CPP client plugins, server mod and `SPT_Runtime/user/patchers/com.cj.skillsextended/EnumExtensions.json`. Keep this declaration with the server. If you copied an older install, remove `BepInEx/patchers/SkillsExtended.Client.Prepatch.dll` before launching the game.
 
 ### Fika
 
-Install the core package **and** the matching Fika integration ZIP on the host and every client, including a headless host when used. The integration requires Fika **2.2.4 or newer** and is an add-on, not a replacement for the core package.
+Install the core package **and** the matching Fika integration ZIP on the host and every client, including a headless host when used. The integration requires a compatible Fika build for SPT 5.0, version **3.0.0 or newer**.
 
 Use matching Skills Extended core and Fika integration builds across the session. The host controls minigame outcomes, lock state, and shared progression decisions. Mechanical-state and confirmed-set feedback use lockpicking protocol 7: update core and Fika on every host and joining player together; incompatible picking sessions are refused.
 
@@ -111,47 +111,27 @@ Report problems through [GitHub Issues](https://github.com/CJ-SPT/Skills-Extende
 
 ## Building from source
 
-The solution uses the .NET 10 SDK and references assemblies from an SPT installation. The default layout expects this repository under `<SPT>/Development/Skills-Extended`; a full solution build also needs the Fika reference assembly.
+Install the .NET 10 SDK. The repository's `nuget.config` supplies the SP-Tushonka feed for GameLibs, BepInEx IL2CPP, SPT modules and server references. The standalone build works without a local game installation or a patched assembly dump.
 
-**Generate the prepatched game assembly before building the full solution.** The client projects reference `BepInEx/DumpedAssemblies/EscapeFromTarkov/Assembly-CSharp.dll`, which must contain the fields, buffs, and skill IDs added by the Skills Extended prepatcher. The original assembly under `EscapeFromTarkov_Data/Managed` is not a substitute.
-
-### Prepare the build references
-
-1. Start with a working SPT installation and install a compatible core release of Skills Extended. This provides `BepInEx/plugins/SkillsExtended/SkillsExtended.Client.API.dll`, which the prepatcher reads when adding the skill manager field. Building the prepatcher alone does not supply that API DLL; Debug mode still reads it during patching.
-2. With the game closed, build **only the prepatcher** from the repository root:
-
-   ```powershell
-   dotnet build Client/SkillsExtended.Client.Prepatch/SkillsExtended.Client.Prepatch.csproj -c Release -p:DeploySkillsExtended=false -p:PackageSkillsExtended=false
-   ```
-
-3. Copy `Client/SkillsExtended.Client.Prepatch/bin/Release/netstandard2.1/SkillsExtended.Client.Prepatch.dll` into `<SPT>/BepInEx/patchers/`, replacing the installed copy. Keep the installed API DLL in place.
-4. In `<SPT>/BepInEx/config/BepInEx.cfg`, set the following values in the existing `[Preloader]` section:
-
-   ```ini
-   [Preloader]
-   DumpAssemblies = true
-   LoadDumpedAssemblies = false
-   BreakBeforeLoadAssemblies = false
-   ```
-
-5. Start the server and launch the game normally once. Confirm that the Skills Extended prepatcher logs `Patching Complete!` and that `<SPT>/BepInEx/DumpedAssemblies/EscapeFromTarkov/Assembly-CSharp.dll` has been regenerated. Resolve any prepatcher errors before using the dump as a build reference.
-6. Close the game before continuing. Close the server as well before replacing installed server files.
-
-Keep the original managed game assemblies untouched. Repeat this process after changing the prepatcher or updating the game assemblies; an old dump may be missing members required by the current source.
-
-### Build and package
-
-Once the patched reference exists, build the full solution without copying files into the installed game:
+From the repository root, build the solution with deployment disabled.
 
 ```powershell
 dotnet build 'Skills Extended.sln' -c Release -p:DeploySkillsExtended=false
 ```
 
-The full solution build produces core and Fika ZIPs under `artifacts/packages/Release`. If Fika is not installed in the referenced SPT directory, supply its assembly with `-p:FikaAssemblyPath="D:/path/to/Fika.Core.dll"`.
+Open [release/](release/) for `SkillsExtended-4.0.0-beta.1.zip`. To refresh **both** that file and `SkillsExtendedFika-2.0.0-beta.1.zip`, select **Release-Fika** in Visual Studio or run the following command.
 
-Missing custom skill or buff members usually indicate an absent or stale prepatched reference. Check the dump and prepatcher log before changing assembly references. The server's enum declaration is a separate part of the complete installation; generating the client dump does not replace it.
+```powershell
+dotnet build 'Skills Extended.sln' -c Release-Fika -p:DeploySkillsExtended=false
+```
 
-Documentation and notices stay in the repository and are excluded from distributions. See [Tests/README.md](Tests/README.md) for offline checks; in-game and multiplayer behavior still need live validation.
+Release-Fika looks for `BepInEx/plugins/Fika/Fika.Core.dll` in the game install, then `artifacts/references/Fika.Core.dll`. To use a different reference, pass `-p:FikaAssemblyPath="D:/path/to/Fika.Core.dll"`. A regular Release build leaves any existing Fika ZIP untouched.
+
+The build logs each ZIP path. Copies are also available beside the server or Fika DLL and in `artifacts/packages/<configuration>/`. Debug and BETA builds use those locations only. Use `-p:PackageSkillsExtended=false` to skip packaging.
+
+For local development the default layout is `<SPT>/Development/Skills-Extended`. Omit `-p:DeploySkillsExtended=false` to copy files into that installation on build, including the shipped server configuration. Back up local configuration changes first. Use `TarkovDir` to select a different install and `TarkovHeadlessDir` to opt into a second client deployment. The add-on deploys only where Fika is installed.
+
+See [Tests/README.md](Tests/README.md) for offline checks and live gameplay tests.
 
 ## License
 

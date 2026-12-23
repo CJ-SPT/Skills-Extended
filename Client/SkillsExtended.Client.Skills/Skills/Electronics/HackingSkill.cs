@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using EFT;
 using HarmonyLib;
@@ -15,6 +16,13 @@ public sealed class HackingSkill
 
     private HackingSkill(SkillManager manager)
     {
+        if (manager.Skills?.FirstOrDefault(s => s != null && (int)s.Id == HackingIds.Skill) is { } existing)
+        {
+            Skill = existing;
+            if (existing.Actions is { Length: > 0 }) Action = existing.Actions[0];
+            return;
+        }
+
         var config =
             SkillsExtendedPlugin.SkillData?.Hacking ?? new Config.Skills.HackingData();
         Skill = new Skill(
@@ -42,6 +50,7 @@ public sealed class HackingSkill
                 }
                 : Array.Empty<SkillManager.Buff>()
         );
+        Skill.Locked = !config.Enabled;
     }
 
     public static HackingSkill Get(SkillManager manager) =>

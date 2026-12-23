@@ -46,7 +46,7 @@ internal sealed class SignalCacheEditorTool : IDeveloperEditorTool
     public async Task Activate(DeveloperEditorContext context)
     {
         _context = context;
-        _handles = new EditorSceneHandles(); View.Markers.Add(_handles);
+        _handles = new EditorSceneHandles(); View.Markers.Add(_handles.Root);
         if (string.IsNullOrEmpty(_draft.Raid)) await Reload();
         if (!context.IsOpen()) return;
         _presented = -1; Refresh();
@@ -200,9 +200,9 @@ internal sealed class SignalCacheEditorTool : IDeveloperEditorTool
         if (p == null) { View.Inspector.Add(new Label(LocalizedText.Get("SkillsExtended.SignalCacheEditorTool.SelectACacheOrChooseAddAndClickA"))); return; }
         var scroll = View.Scroll(View.Inspector);
         View.Field(scroll, LocalizedText.Get("SkillsExtended.SignalCacheEditorTool.Name"), p.Name, value => Change(x => x.Name = value));
-        var toggle = new Toggle(LocalizedText.Get("SkillsExtended.SignalCacheEditorTool.Enabled")) { value = p.Enabled };
+        var toggle = new Toggle { label = LocalizedText.Get("SkillsExtended.SignalCacheEditorTool.Enabled"), value = p.Enabled };
         toggle.AddToClassList("editor-setting");
-        toggle.RegisterValueChangedCallback(e => Change(x => x.Enabled = e.newValue)); scroll.Add(toggle);
+        toggle.OnChange(e => Change(x => x.Enabled = e.newValue)); scroll.Add(toggle);
         View.Number(scroll, LocalizedText.Get("SkillsExtended.SignalCacheEditorTool.X"), p.Position.X, -100000, 100000, n => Change(x => x.Position.X = n));
         View.Number(scroll, LocalizedText.Get("SkillsExtended.SignalCacheEditorTool.Y"), p.Position.Y, -100000, 100000, n => Change(x => x.Position.Y = n));
         View.Number(scroll, LocalizedText.Get("SkillsExtended.SignalCacheEditorTool.Z"), p.Position.Z, -100000, 100000, n => Change(x => x.Position.Z = n));

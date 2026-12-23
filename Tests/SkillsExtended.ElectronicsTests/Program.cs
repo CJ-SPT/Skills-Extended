@@ -1,8 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
-using Mono.Cecil;
-using Newtonsoft.Json;
 using SkillsExtended.Config;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Hacking;
@@ -30,7 +28,7 @@ void Check(bool condition, string name)
 string Json(object o) => JsonSerializer.Serialize(o);
 var config = new HackingData();
 
-// Exercise the production client reader with the installed game's Newtonsoft assembly.
+// Exercise the production client reader against the server configuration format.
 var clientConfig = SkillsExtended.Helpers.ConfigurationJson.Deserialize<SkillsConfig>(
     Json(new SkillsConfig())
 );
@@ -80,13 +78,18 @@ Check(
 );
 if (args.Contains("--installed-config"))
 {
-    var installedPath = Path.GetFullPath(
-        "../../SPT_Runtime/user/mods/SkillsExtended/Resources/Configs/SkillsConfig.json"
+    var installedPath = Path.Combine(
+        Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? Path.GetFullPath("../.."),
+        "SPT_Runtime/user/mods/SkillsExtended/Resources/Configs/SkillsConfig.json"
     );
     var installed = SkillsExtended.Helpers.ConfigurationJson.Deserialize<SkillsConfig>(
         File.ReadAllText(installedPath)
     );
+    installed.LevelingSpeed.Validate();
     installed.Hacking.Validate();
+    installed.LockPicking.Validate();
+    installed.SignalsIntelligence.Validate();
+    installed.NativeSkills.Validate();
     Console.WriteLine("Installed configuration passed client startup validation (read only).");
 }
 

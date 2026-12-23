@@ -1,10 +1,10 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.LockPicking.Patches;
 

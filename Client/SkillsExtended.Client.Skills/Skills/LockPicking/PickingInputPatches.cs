@@ -4,7 +4,7 @@ using EFT;
 using EFT.InputSystem;
 using HarmonyLib;
 using SkillsExtended.Config;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.LockPicking;
@@ -15,13 +15,13 @@ public class PickingAxesPatch : ModulePatch
         AccessTools.Method(typeof(GamePlayerOwner), "TranslateAxes");
 
     [PatchPrefix]
-    public static bool Prefix(GamePlayerOwner __instance, ref float[] __0)
+    public static bool Prefix(GamePlayerOwner __instance, Il2CppStructArray<float> __0)
     {
         var view = LockPickingGame.Current;
         if (!view || !view.InRaid || !__instance.Player.IsYourPlayer)
             return true;
         var moving = __0.Length >= 2 && (Math.Abs(__0[0]) > .01f || Math.Abs(__0[1]) > .01f);
-        Array.Clear(__0, 0, __0.Length);
+        __0.AsSpan().Clear();
         // The legacy default tension binding is A, also a movement binding. Do not let
         // translated gameplay axes cancel the puzzle while its tension key is held.
         if (moving && !Input.GetKey(ConfigManager.LpMiniGameTurnKey.Value))
@@ -60,22 +60,5 @@ public class PickingCommandsPatch : ModulePatch
             view.Abort();
         __result = InputNode.ETranslateResult.BlockAll;
         return false;
-    }
-}
-
-public class PickingCursorPatch : ModulePatch
-{
-    protected override MethodBase GetTargetMethod() =>
-        AccessTools.Method(typeof(PlayerOwner), nameof(PlayerOwner.ShouldLockCursor));
-
-    [PatchPostfix]
-    public static void Postfix(PlayerOwner __instance, ref ECursorResult __result)
-    {
-        if (
-            LockPickingGame.Current
-            && LockPickingGame.Current.InRaid
-            && __instance.Player?.IsYourPlayer == true
-        )
-            __result = ECursorResult.LockCursor;
     }
 }

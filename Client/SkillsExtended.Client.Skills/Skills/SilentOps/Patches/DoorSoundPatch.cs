@@ -1,8 +1,8 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using EFT.Interactive;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.SilentOps.Patches;
@@ -20,7 +20,7 @@ public class DoorSoundPatch : ModulePatch
             return;
         }
 
-        if (__instance.InteractingPlayer is not Player player || !player.IsYourPlayer)
+        if (__instance.InteractingPlayer?.TryCast<Player>() is not { } player || !player.IsYourPlayer)
         {
             return;
         }

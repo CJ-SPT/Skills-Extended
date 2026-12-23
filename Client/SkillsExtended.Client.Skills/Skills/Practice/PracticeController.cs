@@ -14,7 +14,7 @@ using UnityEngine.UI;
 
 namespace SkillsExtended.Skills.Practice;
 
-internal sealed class PracticeController : MonoBehaviour
+internal sealed class PracticeController(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     internal static PracticeController Current { get; private set; }
     private static int _blockedThroughFrame = -1;
@@ -54,7 +54,8 @@ internal sealed class PracticeController : MonoBehaviour
             view.Build(font);
             view._input.Capture();
             view.BlockRaycasters();
-            SceneManager.activeSceneChanged += view.SceneChanged;
+            view._sceneChanged = (System.Action<Scene, Scene>)view.SceneChanged;
+            SceneManager.activeSceneChanged += view._sceneChanged;
             SceneManager.sceneUnloaded += view.SceneUnloaded;
         }
         catch (Exception error)
@@ -165,7 +166,12 @@ internal sealed class PracticeController : MonoBehaviour
         try
         {
             if (_session.Start(Available(_skill), AnyGameOpen, () => StartGame(seed), GameAlive, CloseGame))
+            {
+#if DEBUG
+                SkillsExtendedPlugin.Log.LogInfo($"Opened {_settings.Game} practice.");
+#endif
                 return;
+            }
             _message.text = LocalizedText.Get("SkillsExtended.PracticeController.PracticeCouldNotStartCheckAvailabilityAndInstalledAssets");
         }
         catch (Exception error)
@@ -270,6 +276,7 @@ internal sealed class PracticeController : MonoBehaviour
         if (Current) Current.Close();
     }
 
+    private UnityEngine.Events.UnityAction<Scene, Scene> _sceneChanged;
     private void SceneChanged(Scene before, Scene after) => Close();
     private void SceneUnloaded(Scene scene) => Close();
     private void OnDisable() => Close();
@@ -280,7 +287,7 @@ internal sealed class PracticeController : MonoBehaviour
         if (_closed)
             return;
         _closed = true;
-        SceneManager.activeSceneChanged -= SceneChanged;
+        SceneManager.activeSceneChanged -= _sceneChanged;
         SceneManager.sceneUnloaded -= SceneUnloaded;
         try { _session.Close(); }
         finally

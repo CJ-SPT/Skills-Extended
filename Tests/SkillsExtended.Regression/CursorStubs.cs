@@ -39,7 +39,7 @@ namespace UnityEngine
     public enum FullScreenMode { ExclusiveFullScreen, FullScreenWindow, Windowed }
 }
 
-namespace SPT.Reflection.Utils
+namespace SPTushonka.Reflection.Utils
 {
     public static class PatchConstants
     {

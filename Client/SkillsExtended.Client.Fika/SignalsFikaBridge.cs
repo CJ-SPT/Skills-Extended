@@ -6,7 +6,6 @@ using Fika.Core.Modding.Events;
 using Fika.Core.Networking;
 using Fika.Core.Networking.LiteNetLib;
 using Fika.Core.Networking.LiteNetLib.Utils;
-using Newtonsoft.Json;
 using SkillsExtended.Signals;
 using SkillsExtended.Skills.Signals;
 
@@ -71,7 +70,7 @@ internal static class SignalsFikaBridge
     {
         if (_client == null)
             return;
-        var packet = new SignalsRequestPacket { Json = JsonConvert.SerializeObject(request) };
+        var packet = new SignalsRequestPacket { Json = SkillsExtended.Helpers.ConfigurationJson.Serialize(request) };
         _client.SendData(ref packet, DeliveryMethod.ReliableOrdered, false);
     }
 
@@ -79,7 +78,7 @@ internal static class SignalsFikaBridge
     {
         try
         {
-            var request = JsonConvert.DeserializeObject<SignalRequest>(packet.Json);
+            var request = SkillsExtended.Helpers.ConfigurationJson.Deserialize<SignalRequest>(packet.Json);
             if (request == null || !FikaPeerIdentity.Peers.Matches(peer, request.Actor))
                 return;
             SignalsRuntime.Instance?.Handle(request);
@@ -95,7 +94,7 @@ internal static class SignalsFikaBridge
         try
         {
             SignalsRuntime.Instance?.Receive(
-                JsonConvert.DeserializeObject<SignalsEnvelope>(packet.Json)
+                SkillsExtended.Helpers.ConfigurationJson.Deserialize<SignalsEnvelope>(packet.Json)
             );
         }
         catch (Exception e)
@@ -108,7 +107,7 @@ internal static class SignalsFikaBridge
     {
         if (_server == null)
             return;
-        var packet = new SignalsReplyPacket { Json = JsonConvert.SerializeObject(reply) };
+        var packet = new SignalsReplyPacket { Json = SkillsExtended.Helpers.ConfigurationJson.Serialize(reply) };
         _server.SendData(ref packet, DeliveryMethod.ReliableOrdered, false);
     }
 }

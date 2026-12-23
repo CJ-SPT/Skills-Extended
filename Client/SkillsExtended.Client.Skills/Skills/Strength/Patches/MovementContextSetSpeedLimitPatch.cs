@@ -1,7 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.Strength.Patches;
@@ -12,20 +12,20 @@ public class MovementContextSetSpeedLimitPatch : ModulePatch
         AccessTools.Method(typeof(MovementContext), nameof(MovementContext.RefreshObstacleRestrictions));
 
     [PatchPrefix]
-    public static bool Prefix(MovementContext __instance, Player ____player)
+    public static bool Prefix(MovementContext __instance)
     {
-        if (!SkillsExtendedPlugin.SkillData.Strength.Enabled || !____player.IsYourPlayer)
+        if (!SkillsExtendedPlugin.SkillData.Strength.Enabled || !__instance._player.IsYourPlayer)
         {
             return true;
         }
 
-        var skills = ____player.Skills.SkillsExtendedManager;
+        var skills = __instance._player.Skills.SkillsExtendedManager;
         var conditions = EPhysicalCondition.None;
         var hasSwampSpeedLimit = false;
         foreach (var obstacle in __instance._enteredObstacles)
         {
             conditions |= obstacle.ConditionsMask;
-            hasSwampSpeedLimit |= obstacle.HasSwampSpeedLimit;
+            hasSwampSpeedLimit |= obstacle._hasSwampSpeedLimit;
         }
 
         if (skills.StrengthBushSpeedIncBuffElite.Value)

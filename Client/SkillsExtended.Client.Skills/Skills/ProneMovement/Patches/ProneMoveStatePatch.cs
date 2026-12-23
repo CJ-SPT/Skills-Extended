@@ -1,63 +1,42 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using HarmonyLib;
 using SkillsExtended.Config.Skills;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.ProneMovement.Patches;
 
 public class ProneMoveStatePatch : ModulePatch
 {
-    private static FieldInfo _playerField;
     private static ProneMovementData ProneData => SkillsExtendedPlugin.SkillData.ProneMovement;
 
     protected override MethodBase GetTargetMethod()
     {
-        _playerField = AccessTools.Field(typeof(MovementContext), "_player");
-        return AccessTools.Method(typeof(MovementContext), nameof(MovementContext.ClampSpeed));
+        return AccessTools.Method(typeof(MovementContext), nameof(MovementContext.SetCharacterMovementSpeed));
     }
 
     [PatchPrefix]
     [HarmonyAfter(["RealismMod"])]
-    private static bool Prefix(MovementContext __instance, float speed, ref float __result)
+    private static void Prefix(MovementContext __instance, ref float characterMovementSpeed)
     {
-        if (!ProneData.Enabled)
-            return true;
-        if (__instance.CurrentState is not ProneMovePlayerState)
-            return true;
-
-        var player = (Player)_playerField.GetValue(__instance);
-
-        if (!player.IsYourPlayer)
-            return true;
-
-        var buff = player.Skills.ProneMovementSpeed;
-        var bonus = 1f + buff;
-
-#if DEBUG
-        Logger.LogDebug($"Original Prone Speed: {speed}");
-        Logger.LogDebug($"Updated Prone Speed: {speed * bonus}");
-#endif
+        if (!ProneData.Enabled || characterMovementSpeed <= 0f ||
+            __instance.CurrentState?.TryCast<ProneMovePlayerState>() == null)
+            return;
+        var player = __instance._player;
+        if (player == null || !player.IsYourPlayer) return;
+        characterMovementSpeed *= 1f + player.Skills.ProneMovementSpeed;
         if (!player.Skills.ProneMovement.IsEliteLevel)
-        {
             player.ExecuteSkill(() => player.Skills.ProneAction.Complete(ProneData.XpPerAction));
-        }
-
-        __result = Mathf.Clamp(speed * bonus, 0f, __instance.StateSpeedLimit * bonus);
-
-        return false;
     }
 }
 
 public class ProneMoveVolumePatch : ModulePatch
 {
-    private static FieldInfo _playerField;
     private static ProneMovementData proneData => SkillsExtendedPlugin.SkillData.ProneMovement;
 
     protected override MethodBase GetTargetMethod()
     {
-        _playerField = AccessTools.Field(typeof(MovementContext), "_player");
         return AccessTools.PropertyGetter(
             typeof(MovementContext),
             nameof(MovementContext.CovertMovementVolume)
@@ -69,10 +48,10 @@ public class ProneMoveVolumePatch : ModulePatch
     {
         if (!proneData.Enabled)
             return;
-        if (__instance.CurrentState is not ProneMovePlayerState)
+        if (__instance.CurrentState?.TryCast<ProneMovePlayerState>() == null)
             return;
 
-        var player = (Player)_playerField.GetValue(__instance);
+        var player = __instance._player;
 
         if (!player.IsYourPlayer)
             return;

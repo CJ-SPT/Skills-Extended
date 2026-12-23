@@ -1,4 +1,6 @@
 using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+using System.Reflection;
 using UnityEngine.Scripting;
 
 namespace SkillsExtended.Helpers;
@@ -9,25 +11,11 @@ internal static class AutomaticCollection
     private static bool _applying;
     private static bool _raidActive, _editorActive;
 
-    internal static void Enable()
+    internal static void BeforeNativeMode(ref bool enabled)
     {
-        var harmony = new Harmony("com.cj.skillsextended.memory");
-        harmony.Patch(AccessTools.PropertySetter(typeof(GarbageCollector), nameof(GarbageCollector.GCMode)),
-            prefix: new HarmonyMethod(typeof(AutomaticCollection), nameof(BeforeMode)));
-        // The native wrapper can skip Unity's setter when the requested mode is
-        // already current. Preserve that request too, especially on raid teardown.
-        harmony.Patch(AccessTools.PropertySetter(typeof(InGameMemoryManagement), nameof(InGameMemoryManagement.GCEnabled)),
-            prefix: new HarmonyMethod(typeof(AutomaticCollection), nameof(BeforeNativeMode)));
-    }
-
-    private static void BeforeNativeMode(bool value)
-    {
-        if (!_applying) Policy.Filter(value ? GarbageCollector.Mode.Enabled : GarbageCollector.Mode.Disabled);
-    }
-
-    private static void BeforeMode(ref GarbageCollector.Mode value)
-    {
-        if (!_applying) value = Policy.Filter(value);
+        if (!_applying)
+            enabled = Policy.Filter(enabled ? GarbageCollector.Mode.Enabled : GarbageCollector.Mode.Disabled)
+                == GarbageCollector.Mode.Enabled;
     }
 
     internal static void SetRaidActive(bool active)
@@ -55,4 +43,13 @@ internal static class AutomaticCollection
         }
         finally { _applying = false; }
     }
+}
+
+internal sealed class AutomaticCollectionPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.PropertySetter(typeof(InGameMemoryManagement), nameof(InGameMemoryManagement.GCEnabled));
+
+    [PatchPrefix]
+    private static void Prefix(ref bool __0) => AutomaticCollection.BeforeNativeMode(ref __0);
 }

@@ -7,6 +7,12 @@
     <DeploySkillsExtended>false</DeploySkillsExtended>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../Server/SkillsExtended.Server/Resources/Items/*.json"
+          Link="Resources/Items/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Server/SkillsExtended.Server/Resources/Achievements/*.json"
+          Link="Resources/Achievements/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Server/SkillsExtended.Server/Resources/Locales/*.json"
+          Link="Resources/Locales/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="NativeGlobals.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Server/SkillsExtended.Server/wwwroot/guides/*.png"
           Link="guides/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

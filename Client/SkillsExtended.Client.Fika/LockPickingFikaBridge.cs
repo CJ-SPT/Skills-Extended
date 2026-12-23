@@ -5,7 +5,6 @@ using Fika.Core.Modding.Events;
 using Fika.Core.Networking;
 using Fika.Core.Networking.LiteNetLib;
 using Fika.Core.Networking.LiteNetLib.Utils;
-using Newtonsoft.Json;
 using SkillsExtended.LockPicking;
 using SkillsExtended.Skills.LockPicking;
 
@@ -62,7 +61,7 @@ internal static class LockPickingFikaBridge
     {
         if (_client == null)
             return;
-        var packet = new PickingRequestPacket { Json = JsonConvert.SerializeObject(request) };
+        var packet = new PickingRequestPacket { Json = SkillsExtended.Helpers.ConfigurationJson.Serialize(request) };
         _client.SendData(ref packet, DeliveryMethod.ReliableOrdered, false);
     }
 
@@ -70,7 +69,7 @@ internal static class LockPickingFikaBridge
     {
         try
         {
-            var request = JsonConvert.DeserializeObject<PickRequest>(packet.Json);
+            var request = SkillsExtended.Helpers.ConfigurationJson.Deserialize<PickRequest>(packet.Json);
             if (request == null || !FikaPeerIdentity.Peers.Matches(peer, request.Actor))
                 return;
             PickingRuntime.Instance?.Handle(request);
@@ -85,7 +84,7 @@ internal static class LockPickingFikaBridge
     {
         try
         {
-            PickingRuntime.Instance?.Receive(JsonConvert.DeserializeObject<PickReply>(packet.Json));
+            PickingRuntime.Instance?.Receive(SkillsExtended.Helpers.ConfigurationJson.Deserialize<PickReply>(packet.Json));
         }
         catch (Exception e)
         {
@@ -97,7 +96,7 @@ internal static class LockPickingFikaBridge
     {
         if (_server == null)
             return;
-        var packet = new PickingReplyPacket { Json = JsonConvert.SerializeObject(reply) };
+        var packet = new PickingReplyPacket { Json = SkillsExtended.Helpers.ConfigurationJson.Serialize(reply) };
         _server.SendData(ref packet, DeliveryMethod.ReliableOrdered, false);
     }
 }

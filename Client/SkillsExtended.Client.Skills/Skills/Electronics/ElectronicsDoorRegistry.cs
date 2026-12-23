@@ -24,7 +24,7 @@ internal sealed class ElectronicsDoorRegistry
         // doors live in WorldInteractiveObject[], not a KeycardDoor[] container.
         foreach (var door in LocationScene
             .GetAllObjectsAndWhenISayAllIActuallyMeanIt<WorldInteractiveObject>()
-            .OfType<KeycardDoor>())
+            .Select(entry => entry?.TryCast<KeycardDoor>()).Where(entry => entry != null))
         {
             Register(door);
         }

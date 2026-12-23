@@ -1,10 +1,9 @@
-﻿using System.Collections.Generic;
 using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
 using JsonType;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SkillsExtended.Skills.FirstAid.Patches;
@@ -17,13 +16,13 @@ public class HealthEffectComponentPatch : ModulePatch
     [PatchPostfix]
     public static void Postfix(
         HealthEffectsComponent __instance,
-        ref Dictionary<EDamageEffectType, DamageEffectSpecification> __result
+        ref DamageEffects __result
     )
     {
         if (!SkillsExtendedPlugin.SkillData.FirstAid.Enabled || __result == null
             || __instance.Item.GetItemComponent<MedKitComponent>() == null
-            || __instance.Item.Owner is not InventoryController inventory
-            || inventory.Profile?.SkillsInfo is not SkillManager skills
+            || __instance.Item.Owner?.TryCast<InventoryController>() is not { } inventory
+            || inventory.Profile?.SkillsInfo?.TryCast<SkillManager>() is not { } skills
             || skills.SkillsExtendedManager == null)
         {
             return;
@@ -37,7 +36,8 @@ public class HealthEffectComponentPatch : ModulePatch
 
         // Templates are shared by every instance. Return personal costs so treatment
         // eligibility and resource consumption agree without changing anyone else's kit.
-        var adjusted = new Dictionary<EDamageEffectType, DamageEffectSpecification>(__result);
+        var adjusted = new DamageEffects();
+        foreach (var pair in __result) adjusted[pair.Key] = pair.Value;
         foreach (var type in new[] { EDamageEffectType.LightBleeding, EDamageEffectType.HeavyBleeding, EDamageEffectType.Fracture })
         {
             if (!__result.TryGetValue(type, out var effect) || effect == null || effect.Cost <= 0)

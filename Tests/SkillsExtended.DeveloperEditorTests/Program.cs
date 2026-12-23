@@ -387,7 +387,7 @@ finally
 }
 
 var repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
-using (var client = AssemblyDefinition.ReadAssembly(Path.Combine(repo, "Client/SkillsExtended.Client.Skills/bin/Release/netstandard2.1/SkillsExtended.Client.Skills.dll")))
+using (var client = AssemblyDefinition.ReadAssembly(Path.Combine(repo, "Client/SkillsExtended.Client.Skills/bin/Release/net10.0/SkillsExtended.Client.Skills.dll")))
 {
     var host = client.MainModule.GetType("SkillsExtended.DeveloperTools.SkillsDeveloperEditor");
     string Calls(string method)
@@ -402,11 +402,12 @@ using (var client = AssemblyDefinition.ReadAssembly(Path.Combine(repo, "Client/S
     }
     var close = Calls("Close");
     Check(close.Contains("HackingInputState::Restore") && close.Contains("HackingUiInputState::Restore")
-        && close.Contains("onPreCull") && close.Contains("System.Delegate::Remove") && close.Contains("SetPositionAndRotation"), "Close restores native input, cursor, camera and render callback ownership");
+        && close.Contains("onPreCull") && (close.Contains("::op_Subtraction") || close.Contains("::remove_onPreCull")) && close.Contains("SetPositionAndRotation"), "Close restores native input, cursor, camera and render callback ownership");
     Check(Calls("Open").Contains("AutomaticCollection::SetEditorActive") && close.Contains("AutomaticCollection::SetEditorActive")
         && Calls("OnDestroy").Contains("Close"), "GC lifetime follows successful open, close and raid teardown");
     var memory = client.MainModule.GetType("SkillsExtended.Helpers.AutomaticCollection");
-    var memoryCalls = string.Join("\n", memory.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+    var modePatch = client.MainModule.GetType("SkillsExtended.Helpers.AutomaticCollectionPatch");
+    var memoryCalls = string.Join("\n", memory.Methods.Concat(modePatch.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
         .Select(i => i.Operand?.ToString()));
     Check(memoryCalls.Contains("GCMode") && memoryCalls.Contains("GCEnabled")
         && memoryCalls.Contains("BeforeNativeMode") && !memoryCalls.Contains("::Collect("),

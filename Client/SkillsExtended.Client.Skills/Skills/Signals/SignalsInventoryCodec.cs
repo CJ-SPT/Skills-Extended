@@ -3,6 +3,7 @@ using System.IO;
 using EFT;
 using EFT.BinarySerialization;
 using Mirror;
+using SPTushonka.Reflection.Il2Cpp;
 
 namespace SkillsExtended.Skills.Signals;
 
@@ -26,7 +27,8 @@ internal static class SignalsInventoryCodec
     {
         if (inventory == null || !inventory.StartsWith(Prefix, StringComparison.Ordinal))
             throw new InvalidDataException("Signal inventory format mismatch. Install matching Skills Extended binaries on every client and host.");
-        var reader = new NetworkReader(new ArraySegment<byte>(Convert.FromBase64String(inventory.Substring(Prefix.Length))));
+        var bytes = Convert.FromBase64String(inventory.Substring(Prefix.Length));
+        var reader = new NetworkReader(new ArraySegment<byte>(bytes).ToIl2Cpp());
         var descriptor = reader.ReadEFTItemDescriptor();
         if (reader.Remaining != 0)
             throw new InvalidDataException("Signal inventory contains trailing data.");

@@ -1,8 +1,8 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using HarmonyLib;
 using SkillsExtended.Skills.LockPicking;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.FirstAid.Patches;
 
@@ -14,9 +14,9 @@ internal class CanWalkPatch : ModulePatch
     }
 
     [PatchPostfix]
-    public static void PostFix(MovementContext __instance, Player ____player, ref bool __result)
+    public static void PostFix(MovementContext __instance, ref bool __result)
     {
-        if (!____player.IsYourPlayer)
+        if (!__instance._player.IsYourPlayer)
             return;
 
         if (LockPickingGame.Current && LockPickingGame.Current.InRaid)
@@ -25,7 +25,7 @@ internal class CanWalkPatch : ModulePatch
             return;
         }
 
-        var skillMgrExt = ____player.Skills.SkillsExtendedManager;
+        var skillMgrExt = __instance._player.Skills.SkillsExtendedManager;
         var skillData = SkillsExtendedPlugin.SkillData.FirstAid;
 
         if (!skillData.Enabled)

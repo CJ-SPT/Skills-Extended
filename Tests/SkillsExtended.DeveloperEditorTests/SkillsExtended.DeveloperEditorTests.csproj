@@ -9,8 +9,8 @@
     <Compile Include="../../Client/SkillsExtended.Client.Skills/DeveloperTools/EditorHandleMath.cs" Link="Production/EditorHandleMath.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Helpers/AutomaticCollectionPolicy.cs" Link="Production/AutomaticCollectionPolicy.cs" />
     <ProjectReference Include="../../Server/SkillsExtended.Server/SkillsExtended.Server.csproj" />
-    <Reference Include="Mono.Cecil" HintPath="../../../../BepInEx/core/Mono.Cecil.dll" />
-    <Reference Include="Newtonsoft.Json" HintPath="../../../../EscapeFromTarkov_Data/Managed/Newtonsoft.Json.dll" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <None Include="../../Server/SkillsExtended.Server/Resources/Configs/*.json" Link="Resources/Configs/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

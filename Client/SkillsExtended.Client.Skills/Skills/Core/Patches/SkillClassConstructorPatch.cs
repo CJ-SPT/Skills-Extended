@@ -1,6 +1,6 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Core.Patches;
 
@@ -14,26 +14,24 @@ internal class SkillClassCtorPatch : ModulePatch
                 typeof(SkillManager),
                 typeof(ESkillId),
                 typeof(ESkillClass),
-                typeof(SkillManager.SkillAction[]),
-                typeof(SkillManager.Buff[]),
+                typeof(Il2CppReferenceArray<SkillManager.SkillAction>),
+                typeof(Il2CppReferenceArray<SkillManager.Buff>),
             ],
             null
         );
 
-    /// <summary>
-    /// We are using values that have been added by the pre-patcher here.
-    /// </summary>
     [PatchPrefix]
-    public static void Prefix(
-        SkillManager skillManager,
-        ESkillId id,
-        ref SkillManager.Buff[] buffs,
-        ref SkillManager.SkillAction[] actions
-    )
+    public static void Prefix(SkillManager skillManager, ESkillId id,
+        ref Il2CppReferenceArray<SkillManager.SkillAction> actions,
+        ref Il2CppReferenceArray<SkillManager.Buff> buffs)
     {
-        // This is where we set all of our buffs and actions,
-        // done as a constructor patch, so they always exist when we need them
-        InitializeNewSkills(skillManager, id, ref buffs, ref actions);
+        if (SkillsExtendedPlugin.SkillData == null) return;
+        if (skillManager.SkillsExtendedManager == null) skillManager.Attach(SkillsExtendedPlugin.SkillData);
+        SkillManager.Buff[] customBuffs = null;
+        SkillManager.SkillAction[] customActions = null;
+        InitializeNewSkills(skillManager, id, ref customBuffs, ref customActions);
+        if (customBuffs != null) buffs = customBuffs;
+        if (customActions != null) actions = customActions;
     }
 
     private static void InitializeNewSkills(

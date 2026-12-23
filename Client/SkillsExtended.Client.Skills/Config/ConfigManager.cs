@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using UnityEngine;
 
 namespace SkillsExtended.Config;

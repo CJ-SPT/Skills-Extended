@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace SkillsExtended.Skills.Signals;
 
-public sealed class SignalGraphic : MaskableGraphic
+public sealed class SignalGraphic : UiMesh<SignalGraphic>
 {
     public SignalsView View;
     public bool Spectrum;
@@ -29,7 +29,7 @@ public sealed class SignalGraphic : MaskableGraphic
         vh.Clear();
         if (!View || View.Manifest == null || View.State == null)
             return;
-        var r = rectTransform.rect;
+        var r = GeometryRect;
         var green = new Color(.2f, .85f, .73f);
         var amber = new Color(1, .7f, .3f);
         for (var x = r.xMin; x <= r.xMax; x += 40)

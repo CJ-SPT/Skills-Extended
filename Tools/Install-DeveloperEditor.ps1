@@ -1,5 +1,5 @@
 param(
-    [string]$TarkovDir = 'F:\SPT 4.1.x',
+    [string]$TarkovDir = (Join-Path $PSScriptRoot '..\..\..'),
     [string]$ValidationReceipt = (Join-Path $PSScriptRoot '..\artifacts\developer-editor\validation.json')
 )
 $ErrorActionPreference = 'Stop'

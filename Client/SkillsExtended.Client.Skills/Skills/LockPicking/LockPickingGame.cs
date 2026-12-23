@@ -1,7 +1,7 @@
 using System;
-using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using EFT;
-using EFT.Console.Core;
+using SPTushonka.Reflection.Commands;
 using EFT.UI;
 using SkillsExtended.Config;
 using SkillsExtended.LockPicking;
@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace SkillsExtended.Skills.LockPicking;
 
-public sealed class LockPickingGame : MonoBehaviour
+public sealed class LockPickingGame(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     public static LockPickingGame Current { get; private set; }
     public bool InRaid => _player;
@@ -178,7 +178,7 @@ public sealed class LockPickingGame : MonoBehaviour
             new Vector2(0, -357),
             new Color(.20f, .23f, .23f)
         );
-        var artObject = new GameObject("Keyhole", typeof(RectTransform), typeof(RawImage));
+        var artObject = new GameObject("Keyhole", Il2CppType.Of<RectTransform>(), Il2CppType.Of<RawImage>());
         artObject.transform.SetParent(panel.transform, false);
         var rect = artObject.GetComponent<RectTransform>();
         _artRect = rect;
@@ -188,11 +188,10 @@ public sealed class LockPickingGame : MonoBehaviour
         _art = new LockPickingArtwork(artObject.GetComponent<RawImage>(), _difficulty);
         var cutawayObject = new GameObject(
             "Side cutaway",
-            typeof(RectTransform),
-            typeof(LockPickingCutaway)
+            Il2CppType.Of<RectTransform>()
         );
         cutawayObject.transform.SetParent(panel.transform, false);
-        _cutaway = cutawayObject.GetComponent<LockPickingCutaway>();
+        _cutaway = new LockPickingCutaway().Attach(cutawayObject);
         _cutaway.rectTransform.sizeDelta = new Vector2(1000, 190);
         _cutaway.rectTransform.anchoredPosition = new Vector2(0, -120);
         _cutaway.raycastTarget = false;
@@ -267,7 +266,7 @@ public sealed class LockPickingGame : MonoBehaviour
 
     private void BuildCoaching(Transform panel)
     {
-        _coachingPanel = new GameObject("Lock-picking coaching", typeof(RectTransform));
+        _coachingPanel = new GameObject("Lock-picking coaching", Il2CppType.Of<RectTransform>());
         _coachingPanel.transform.SetParent(panel, false);
         var root = _coachingPanel.GetComponent<RectTransform>();
         root.anchoredPosition = new Vector2(0, 10);
@@ -332,7 +331,7 @@ public sealed class LockPickingGame : MonoBehaviour
         Color color
     )
     {
-        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        var go = new GameObject(name, Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         go.transform.SetParent(parent, false);
         var image = go.GetComponent<Image>();
         image.color = color;
@@ -351,7 +350,7 @@ public sealed class LockPickingGame : MonoBehaviour
         TextAnchor alignment
     )
     {
-        var go = new GameObject(text, typeof(RectTransform), typeof(Text));
+        var go = new GameObject(text, Il2CppType.Of<RectTransform>(), Il2CppType.Of<Text>());
         go.transform.SetParent(parent, false);
         var label = go.GetComponent<Text>();
         label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
@@ -656,10 +655,10 @@ public sealed class LockPickingGame : MonoBehaviour
 
 public class LockPickingConsoleCommands
 {
-    [ConsoleCommand("lockpicking", "", "Lock-picking practice: tier (1-5), skill (0-51), seed")]
+    [ConsoleCommand("lockpicking", "", description: "Lock-picking practice: tier (1-5), skill (0-51), seed")]
     public static void Practice(
-        [ConsoleArgument(2)] int tier,
-        [ConsoleArgument(0)] int skill,
-        [ConsoleArgument(1)] int seed
+        int tier = 2,
+        int skill = 0,
+        int seed = 1
     ) => LockPickingGame.Practice(tier, skill, (uint)seed);
 }

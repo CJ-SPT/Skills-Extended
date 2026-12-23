@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace SkillsExtended.Skills.LockPicking;
 
 /// <summary>An illustrative mechanism driven only by the public, authoritative snapshot.</summary>
-internal sealed class LockPickingCutaway : MaskableGraphic
+internal sealed class LockPickingCutaway : UiMesh<LockPickingCutaway>
 {
     internal const float ShearY = 8, RestTipY = -32, PinTravel = 24;
     internal const float MouthX = -38, FulcrumY = -50;

@@ -7,7 +7,7 @@ public sealed partial class SignalsView
 {
     private RectTransform Rect(string name, Transform parent, float x, float y, float w, float h)
     {
-        var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        var rt = new GameObject(name, Il2CppType.Of<RectTransform>()).GetComponent<RectTransform>();
         rt.SetParent(parent, false);
         rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
         rt.pivot = new Vector2(0, 1);
@@ -27,7 +27,7 @@ public sealed partial class SignalsView
     )
     {
         var t = Rect("Label", parent, x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
-        t.font = _font;
+        Hacking.PdaFont.Assign(t, _font);
         t.text = text;
         t.fontSize = size;
         t.color = Ink;

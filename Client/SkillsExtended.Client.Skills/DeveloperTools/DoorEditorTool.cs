@@ -61,7 +61,7 @@ internal sealed class DoorEditorTool : IDeveloperEditorTool
     {
         _doors.Clear();
         foreach (var door in LocationScene.GetAllObjectsAndWhenISayAllIActuallyMeanIt<WorldInteractiveObject>())
-            if (door && door is Door && !string.IsNullOrEmpty(door.Id) && !door.Id.StartsWith(SignalsIds.Prefix))
+            if (door && door.TryCast<Door>() != null && !string.IsNullOrEmpty(door.Id) && !door.Id.StartsWith(SignalsIds.Prefix))
                 _doors[door.Id] = door;
     }
     private void Select(string id) { if (Busy) return; _selected = id; Inspector(); RefreshList(); }
@@ -79,10 +79,10 @@ internal sealed class DoorEditorTool : IDeveloperEditorTool
         {
             var door = pair.Value; if (!door) continue;
             var keyName = KeyName(door);
-            var editable = door is KeycardDoor reader ? ElectronicsDoorRegistry.Supports(reader)
+            var editable = door.TryCast<KeycardDoor>() is { } reader ? ElectronicsDoorRegistry.Supports(reader)
                 : LockPickingHelpers.Supported(door) && _draft.Metadata?.LockMapSupported == true;
             if (_filter == 1 && !editable || _filter == 2 && !Configured(pair.Key)) continue;
-            var kind = door is KeycardDoor ? LocalizedText.Get("SkillsExtended.DoorEditorTool.Electronic") : LockPickingHelpers.Supported(door) ? LocalizedText.Get("SkillsExtended.DoorEditorTool.Mechanical")
+            var kind = door.TryCast<KeycardDoor>() != null ? LocalizedText.Get("SkillsExtended.DoorEditorTool.Electronic") : LockPickingHelpers.Supported(door) ? LocalizedText.Get("SkillsExtended.DoorEditorTool.Mechanical")
                 : string.IsNullOrEmpty(door.KeyId) ? LocalizedText.Get("SkillsExtended.DoorEditorTool.Keyless") : LocalizedText.Get("SkillsExtended.DoorEditorTool.UnknownKey");
             var label = DisplayName(door);
             var identity = "#" + numbers[pair.Key];
@@ -137,17 +137,17 @@ internal sealed class DoorEditorTool : IDeveloperEditorTool
         var door = Selected; var metadata = _draft.Metadata; var r = _draft.Rules;
         Text(content, door ? DisplayName(door) : LocalizedText.Get("SkillsExtended.DoorEditorTool.SavedRuleForAnUnloadedDoor"));
         if (door) Text(content, LocalizedText.Get("SkillsExtended.DoorEditorTool.State", LocalizedText.Get("SkillsExtended.DoorState." + door.DoorState), (door.Operatable ? LocalizedText.Get("SkillsExtended.DoorEditorTool.Operatable") : LocalizedText.Get("SkillsExtended.DoorEditorTool.NotOperatable"))));
-        var electronic = door && door is KeycardDoor && ElectronicsDoorRegistry.Supports((KeycardDoor)door);
+        var electronic = door && ElectronicsDoorRegistry.Supports(door.TryCast<KeycardDoor>());
         var mechanical = door && LockPickingHelpers.Supported(door);
         if (electronic || !door || r.HackingDifficulties.ContainsKey(_selected) || r.ExcludedHackingDoors.Contains(_selected))
         {
             var hacking = new Foldout { text = LocalizedText.Get("SkillsExtended.DoorEditorTool.Hacking"), value = true }; hacking.AddToClassList("editor-inspector-section"); content.Add(hacking);
             if (!metadata.Hacking.Enabled) Text(hacking, LocalizedText.Get("SkillsExtended.DoorEditorTool.HackingIsDisabledGlobally"));
             if (door && !electronic) Text(hacking, LocalizedText.Get("SkillsExtended.DoorEditorTool.ThisDoorDoesNotSupportHackingClearOverridesTo"));
-            var exclude = new Toggle(LocalizedText.Get("SkillsExtended.DoorEditorTool.ExcludeThisDoor")) { value = r.ExcludedHackingDoors.Contains(_selected) };
+            var exclude = new Toggle { label = LocalizedText.Get("SkillsExtended.DoorEditorTool.ExcludeThisDoor"), value = r.ExcludedHackingDoors.Contains(_selected) };
             exclude.AddToClassList("editor-setting");
             exclude.SetEnabled(!door || electronic);
-            exclude.RegisterValueChangedCallback(evt => Edit(x =>
+            exclude.OnChange(evt => Edit(x =>
             { x.ExcludedHackingDoors.RemoveAll(id => id == _selected); if (evt.newValue) x.ExcludedHackingDoors.Add(_selected); })); hacking.Add(exclude);
             var difficulty = View.Choice(hacking, LocalizedText.Get("SkillsExtended.DoorEditorTool.Difficulty"), new[] { LocalizedText.Get("SkillsExtended.DoorEditorTool.Inherit"), LocalizedText.Get("SkillsExtended.DoorEditorTool.1Standard"), LocalizedText.Get("SkillsExtended.DoorEditorTool.2Secure"), LocalizedText.Get("SkillsExtended.DoorEditorTool.3Hardened") },
                 r.HackingDifficulties.TryGetValue(_selected, out var d) ? d : 0,

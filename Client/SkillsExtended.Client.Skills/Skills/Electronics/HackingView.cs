@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using EFT;
-using EFT.Console.Core;
+using SPTushonka.Reflection.Commands;
 using EFT.UI;
 using SkillsExtended.Hacking;
 using SkillsExtended.Hacking.UI;
@@ -16,7 +16,7 @@ using UnityEngine.UI;
 namespace SkillsExtended.Skills.Hacking;
 
 /// <summary>Presentation only: every raid action is resolved by ElectronicsRuntime's authority.</summary>
-public sealed class HackingView : MonoBehaviour
+public sealed class HackingView(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     private static AssetBundle _bundle;
     private static GameObject _prefab;
@@ -126,10 +126,7 @@ public sealed class HackingView : MonoBehaviour
                 _prefab = _bundle.LoadAsset<GameObject>("ElectronicsUi");
             }
 
-            if (
-                !_prefab
-                || !_prefab.GetComponentsInChildren<TMP_Text>(true).All(t => t.font != null)
-            )
+            if (!_prefab)
             {
                 return false;
             }
@@ -235,9 +232,13 @@ public sealed class HackingView : MonoBehaviour
 
     private static HackingView Create(bool practice, Player player = null)
     {
+        var font = PdaFont.Get();
         var go = Instantiate(_prefab);
         var view = go.AddComponent<HackingView>();
         Current = view;
+        // Include the inactive node template so every clone inherits the game atlas.
+        foreach (var label in go.GetComponentsInChildren<TMP_Text>(true))
+            PdaFont.Assign(label, font);
         view._practice = practice;
         view._player = player;
         view._inputState.Capture(!practice && player);
@@ -372,7 +373,7 @@ public sealed class HackingView : MonoBehaviour
         {
             foreach (var neighbor in n.Neighbors.Where(i => i > n.Id))
             {
-                var edge = new GameObject("Connection", typeof(RectTransform), typeof(Image));
+                var edge = new GameObject("Connection", Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
                 edge.transform.SetParent(_boardRoot, false);
                 var rect = (RectTransform)edge.transform;
                 var a = Position(n);
@@ -906,11 +907,11 @@ public class ElectronicsConsoleCommands
     [ConsoleCommand(
         "hacking",
         "",
-        "PDA hacking practice: difficulty (1-3), Hacking level (0-51), seed"
+        description: "PDA hacking practice: difficulty (1-3), Hacking level (0-51), seed"
     )]
     public static void Practice(
-        [ConsoleArgument(2)] int difficulty,
-        [ConsoleArgument(0)] int level,
-        [ConsoleArgument(1)] int seed
+        int difficulty = 2,
+        int level = 0,
+        int seed = 1
     ) => HackingView.Practice(difficulty, level, seed);
 }

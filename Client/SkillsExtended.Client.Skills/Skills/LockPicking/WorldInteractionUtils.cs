@@ -31,7 +31,7 @@ public static class WorldInteractionUtils
             {
                 Name = LocalizedText.Get("SkillsExtended.WorldInteractionUtils.PickLock"),
                 Disabled = !LockPickingHelpers.Picks(owner.Player).Any(),
-                Action = () => PickingRuntime.Instance?.Begin(owner, door, false),
+                Action = (System.Action)(() => PickingRuntime.Instance?.Begin(owner, door, false)),
             }
         );
     }
@@ -48,7 +48,7 @@ public static class WorldInteractionUtils
             new InteractionAction
             {
                 Name = LocalizedText.Get("SkillsExtended.WorldInteractionUtils.InspectLock"),
-                Action = () => PickingRuntime.Instance?.Begin(owner, door, true),
+                Action = (System.Action)(() => PickingRuntime.Instance?.Begin(owner, door, true)),
             }
         );
     }

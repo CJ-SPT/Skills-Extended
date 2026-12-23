@@ -5,20 +5,19 @@ using System.Threading;
 using System.Threading.Tasks;
 using EFT;
 using EFT.UI;
-using Newtonsoft.Json;
 using SkillsExtended.Config;
 using SkillsExtended.Signals;
 using SkillsExtended.Skills.Hacking;
 using SkillsExtended.Skills.LockPicking;
 using SkillsExtended.Skills.Signals;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SkillsExtended.DeveloperTools;
 
 [DefaultExecutionOrder(32000)]
-public sealed class SkillsDeveloperEditor : MonoBehaviour
+public sealed class SkillsDeveloperEditor(System.IntPtr pointer) : MonoBehaviour(pointer)
 {
     public static SkillsDeveloperEditor Current { get; private set; }
     public bool IsOpen { get; private set; }
@@ -33,6 +32,8 @@ public sealed class SkillsDeveloperEditor : MonoBehaviour
     private IDeveloperEditorTool _tool;
     private GameWorld _world;
     private Camera _camera;
+    private Camera.CameraCallback _cameraPose;
+    private readonly Dictionary<Button, IDeveloperEditorTool> _tabs = new();
     private Vector3 _savedPosition, _flyPosition;
     private Quaternion _savedRotation, _flyRotation;
     private CancellationTokenSource _operation;
@@ -99,7 +100,8 @@ public sealed class SkillsDeveloperEditor : MonoBehaviour
             _input.Capture(true); _ui.Capture();
             foreach (var renderer in _camera.GetComponentsInChildren<Renderer>(true))
             { _renderers.Add((renderer, renderer.enabled)); renderer.enabled = false; }
-            Camera.onPreCull += CameraPose;
+            _cameraPose = (Action<Camera>)CameraPose;
+            Camera.onPreCull += _cameraPose;
             _view.SetVisible(true);
             await SwitchTool(_tool ?? _tools.First(t => t.Supports(_world.LocationId)));
         }
@@ -116,7 +118,7 @@ public sealed class SkillsDeveloperEditor : MonoBehaviour
         {
             var button = view.Button(view.Toolbar, tool.Title, async () =>
             { try { await SwitchTool(tool); } catch (Exception e) { Fail(e); } });
-            button.userData = tool;
+            _tabs[button] = tool;
             button.SetEnabled(tool.Supports(_world.LocationId));
         }
         view.Separator(view.Toolbar);
@@ -130,12 +132,12 @@ public sealed class SkillsDeveloperEditor : MonoBehaviour
         speed.labelElement.style.marginLeft = 0; speed.labelElement.style.marginRight = 6;
         speed.labelElement.style.paddingLeft = speed.labelElement.style.paddingRight = 0;
         speed.labelElement.style.alignSelf = Align.Center;
-        var speedInput = speed.Q(className: "unity-base-text-field__input");
+        var speedInput = speed.FindElement<VisualElement>(className: "unity-base-text-field__input");
         speedInput.style.minWidth = 0; speedInput.style.flexGrow = 1; speedInput.style.flexShrink = 1;
         view.Button(view.Toolbar, LocalizedText.Get("SkillsExtended.SkillsDeveloperEditor.FrameF"), () => _tool?.Frame());
         view.Separator(view.Toolbar);
         view.Button(view.Toolbar, LocalizedText.Get("SkillsExtended.SkillsDeveloperEditor.Close"), Close);
-        view.Search.RegisterValueChangedCallback(_ => _tool?.RefreshList());
+        view.Search.OnChange(_ => _tool?.RefreshList());
         return view;
     }
     private async Task SwitchTool(IDeveloperEditorTool tool)
@@ -147,8 +149,8 @@ public sealed class SkillsDeveloperEditor : MonoBehaviour
             _view.DismissMenu(); _view.BrowserControls.Clear();
             _tool?.Deactivate(); _view.Markers.Clear(); _view.Inspector.Clear(); _view.List.Clear(); _view.Actions.Clear();
             _tool = tool; _view.Search.SetValueWithoutNotify("");
-            foreach (var tab in _view.Toolbar.Children().OfType<Button>())
-                tab.EnableInClassList("editor-selected", ReferenceEquals(tab.userData, tool));
+            foreach (var tab in _tabs)
+                tab.Key.EnableInClassList("editor-selected", ReferenceEquals(tab.Value, tool));
             _context.Status(LocalizedText.Get("SkillsExtended.SkillsDeveloperEditor.AiAndRaidTimeContinueRmbWasdQeFly", tool.Title));
             await _tool.Activate(_context);
             if (IsOpen) _tool.BuildActions(_view.Actions);
@@ -233,7 +235,7 @@ public sealed class SkillsDeveloperEditor : MonoBehaviour
         try { _tool?.Deactivate(); }
         finally
         {
-            Camera.onPreCull -= CameraPose;
+            Camera.onPreCull -= _cameraPose;
             if (_camera) _camera.transform.SetPositionAndRotation(_savedPosition, _savedRotation);
             foreach (var entry in _renderers) if (entry.Renderer) entry.Renderer.enabled = entry.Enabled;
             _renderers.Clear();
@@ -250,6 +252,6 @@ public sealed class SkillsDeveloperEditor : MonoBehaviour
         if (Current == this) Current = null;
     }
     internal static async Task<T> Post<T>(string path, object request) where T : class =>
-        Helpers.ConfigurationJson.Deserialize<T>(await RequestHandler.PostJsonAsync(path, JsonConvert.SerializeObject(request)))
+        Helpers.ConfigurationJson.Deserialize<T>(await RequestHandler.PostJsonAsync(path, SkillsExtended.Helpers.ConfigurationJson.Serialize(request)))
         ?? throw new InvalidOperationException(LocalizedText.Get("SkillsExtended.SkillsDeveloperEditor.EmptyDeveloperEditorResponse"));
 }
