@@ -1,6 +1,6 @@
 """Repair/validate the legacy PDA shader link without rebuilding its artwork.
 
-Requires UnityPy 1.25.3. The game shader bundle is read only, never redistributed.
+Requires UnityPy 1.25.4. The game shader bundle is read only, never redistributed.
 """
 import argparse
 import copy
@@ -11,8 +11,10 @@ from pathlib import Path
 import UnityPy
 
 SHADER = "p0/Reflective/Bumped Specular SMap"
-OLD_CAB = "CAB-1dc8d26be8722a766953ce9d8a444e8c"
-OLD_ID = -9098473984068178372
+PREVIOUS_REFERENCES = {
+    ("CAB-1dc8d26be8722a766953ce9d8a444e8c", -9098473984068178372),
+    ("CAB-56d919bd5479d38f741da52a6beef92f", 6014991791773097075),
+}
 
 
 def require(condition, message):
@@ -52,7 +54,12 @@ def main():
     new_pointer = {"m_FileID": 1, "m_PathID": shader.path_id}
     properties = before_material["m_SavedProperties"]
     property_names = {name for pairs in properties.values() for name, value in pairs}
-    required_names = {p["m_Name"] for p in shader_tree["m_ParsedForm"]["m_PropInfo"]["m_Props"]}
+    # Build 48982 added a toggle. Let Unity supply its disabled default on
+    # legacy opaque materials, without changing any saved material values.
+    required_names = {
+        p["m_Name"] for p in shader_tree["m_ParsedForm"]["m_PropInfo"]["m_Props"]
+        if not (p["m_Name"] == "_UseCutoff" and p["m_DefValue[0]"] == 0)
+    }
     require(required_names <= property_names, "Target shader does not match the authored material properties")
     main_texture = dict(properties["m_TexEnvs"])["_MainTex"]["m_Texture"]
     require(main_texture["m_FileID"] == 0 and objects[main_texture["m_PathID"]].type.name == "Texture2D", "Missing PDA texture")
@@ -63,8 +70,11 @@ def main():
         print(f"PASS: PDA shader resolves to {SHADER} in {cab}; texture and preload are present.")
         return
 
-    require(old_pointer == {"m_FileID": 1, "m_PathID": OLD_ID}, "Unrecognized original shader pointer")
-    require(data.externals[0].path == f"archive:/{OLD_CAB}/{OLD_CAB}", "Unrecognized original shader bundle")
+    require(any(
+        old_pointer == {"m_FileID": 1, "m_PathID": path_id}
+        and data.externals[0].path == f"archive:/{old_cab}/{old_cab}"
+        for old_cab, path_id in PREVIOUS_REFERENCES
+    ), "Unrecognized original shader reference")
     require(args.write, "PDA still references the obsolete shader bundle; use --write to repair it")
     after_material, after_bundle = copy.deepcopy(before_material), copy.deepcopy(before_bundle)
     after_material["m_Shader"] = new_pointer

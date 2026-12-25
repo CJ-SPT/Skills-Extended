@@ -2,7 +2,6 @@ using System;
 using BepInEx.Unity.IL2CPP.Configuration;
 using EFT;
 using SPTushonka.Reflection.Commands;
-using EFT.UI;
 using SkillsExtended.Config;
 using SkillsExtended.LockPicking;
 using SkillsExtended.Skills.Hacking;
@@ -101,7 +100,7 @@ public sealed class LockPickingGame(System.IntPtr pointer) : MonoBehaviour(point
 
     private static LockPickingGame Create(int difficulty, Player player)
     {
-        FindObjectOfType<ConsoleScreen>()?.SetVisible(false);
+        Utils.GameUtils.HideConsole();
         var go = new GameObject("Lock-picking 2.0");
         var view = go.AddComponent<LockPickingGame>();
         Current = view;
@@ -242,6 +241,9 @@ public sealed class LockPickingGame(System.IntPtr pointer) : MonoBehaviour(point
             new Vector2(950, 24), TextAnchor.MiddleCenter);
         _pinTip = Label(panel.transform, "", 14, new Vector2(0, -286),
             new Vector2(950, 22), TextAnchor.MiddleCenter);
+        _pinTip.resizeTextMinSize = 10;
+        _pinTip.resizeTextMaxSize = _pinTip.fontSize;
+        _pinTip.resizeTextForBestFit = true;
         _pinTip.color = new Color(.72f, .80f, .84f);
         _detail = Label(
             panel.transform,

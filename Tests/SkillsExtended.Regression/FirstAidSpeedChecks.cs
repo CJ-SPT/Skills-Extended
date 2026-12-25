@@ -46,13 +46,17 @@ internal static class FirstAidSpeedChecks
             {
                 Profile = new() { SkillsInfo = ownerSkills },
             };
-            AssertMedical(7.5f, 2.5f, "headless treatment uses the item owner's bonus");
+            AssertMedical(8f, 2.5f, "headless treatment uses the item owner's bonus");
 
             // Another actor's local skills must not leak into treatment timing.
             GameUtils.SkillManager = new SkillManager();
             GameUtils.SkillManager.SkillsExtendedManager = new(GameUtils.SkillManager, config);
             GameUtils.SkillManager.SkillsExtendedManager.FirstAidItemSpeedBuff.Value = 0.5f;
-            AssertMedical(7.5f, 2.5f, "medical timing ignores other local player skills");
+            AssertMedical(8f, 2.5f, "medical timing ignores other local player skills");
+            ownerSkills.SkillsExtendedManager.FirstAidItemSpeedBuff.Value = 0.12f;
+            AssertMedical(20f / 1.12f, 2.24f, "long surgery stays in sync at level 20", 20f);
+            ownerSkills.SkillsExtendedManager.FirstAidItemSpeedBuff.Value = 1f;
+            AssertMedical(5f, 4f, "double speed still has a positive treatment duration");
             config.FirstAid.Enabled = false;
             AssertMedical(10f, 2f, "disabled First Aid retains native timing");
 
@@ -76,9 +80,9 @@ internal static class FirstAidSpeedChecks
                 check(Math.Abs((float)args[0] - expected) < 0.00001f, label);
             }
 
-            void AssertMedical(float expectedTime, float expectedSpeed, string label)
+            void AssertMedical(float expectedTime, float expectedSpeed, string label, float duration = 10f)
             {
-                var time = 10f;
+                var time = duration;
                 var speed = 2f;
                 var treatment = new EFT.HealthSystem.ActiveHealthController.MedEffect
                 {
@@ -90,6 +94,7 @@ internal static class FirstAidSpeedChecks
                 SpawnPatch.PreFix(controller, ref speed);
                 check(Math.Abs(time - expectedTime) < 0.00001f, label + " use time");
                 check(Math.Abs(speed - expectedSpeed) < 0.00001f, label + " animation speed");
+                check(Math.Abs(time * speed - duration * 2f) < 0.00001f, label + " animation sync");
             }
         }
         finally

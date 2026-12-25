@@ -1,24 +1,14 @@
-using System;
-using System.Linq;
 using System.Reflection;
 using EFT;
-using EFT.HealthSystem;
 using EFT.Interactive;
 using HarmonyLib;
-using SkillsExtended.Config.Skills;
 using SkillsExtended.Skills.LockPicking;
-using SkillsExtended.Utils;
 using SPTushonka.Reflection.Patching;
 
 namespace SkillsExtended.Skills.Shared.Patches;
 
 internal class OnGameStartedPatch : ModulePatch
 {
-    private static WeaponSkillData NatoData => SkillsExtendedPlugin.SkillData.NatoWeapons;
-    private static WeaponSkillData EasternData => SkillsExtendedPlugin.SkillData.EasternWeapons;
-
-    private static Player Player;
-
     protected override MethodBase GetTargetMethod()
     {
         return AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnGameStarted));
@@ -27,139 +17,17 @@ internal class OnGameStartedPatch : ModulePatch
     [PatchPostfix]
     private static void Postfix(GameWorld __instance)
     {
-        // Required to not break the headless, we don't need any of this there.
-        if (!__instance.MainPlayer || SkillsExtendedInfo.IsFikaHeadless)
-        {
+        if (SkillsExtendedInfo.IsFikaHeadless || __instance.TryCast<HideoutGameWorld>() != null)
             return;
-        }
 
-        Player = __instance.MainPlayer;
-
-#if DEBUG
-        SkillsExtendedPlugin.Log.LogDebug($"Player map id: {Player.Location}");
-#endif
-        Player.ActiveHealthController.EffectStartedEvent += ApplyMedicalXp;
-
-        if (SkillsExtendedPlugin.SkillData.NatoWeapons.Enabled)
-        {
-            Player!.Skills.OnMasteringExperienceChanged += ApplyNatoRifleXp;
-        }
-
-        if (SkillsExtendedPlugin.SkillData.EasternWeapons.Enabled)
-        {
-            Player!.Skills.OnMasteringExperienceChanged += ApplyEasternRifleXp;
-        }
+        if (!__instance.GetComponent<RaidXp>())
+            __instance.gameObject.AddComponent<RaidXp>();
 
         FixDoors();
 
 #if DEBUG
+        SkillsExtendedPlugin.Log.LogDebug($"Player map id: {__instance.LocationId}");
         LogMissingDoors(__instance);
-#endif
-    }
-
-    private static void ApplyMedicalXp(IHealthEffect effect)
-    {
-        var skillMgrExt = Player!.Skills.SkillsExtendedManager;
-
-        if (
-            SkillsExtendedPlugin.SkillData.FieldMedicine.Enabled
-            && (effect.TryCast<ActiveHealthController.Stimulator>() != null
-                || effect.TryCast<ActiveHealthController.PainKiller>() != null)
-        )
-        {
-            if (Player!.Skills.FieldMedicine.IsEliteLevel)
-            {
-                return;
-            }
-
-            var xpGain = SkillsExtendedPlugin.SkillData.FieldMedicine.XpPerAction;
-
-            Player.ExecuteSkill(() => skillMgrExt.FieldMedicineAction.Complete(xpGain));
-
-#if DEBUG
-            Logger.LogDebug("APPLYING FIELD MEDICINE XP");
-#endif
-            return;
-        }
-
-        if (
-            SkillsExtendedPlugin.SkillData.FirstAid.Enabled
-            && effect.TryCast<ActiveHealthController.MedEffect>() != null
-        )
-        {
-            if (GameUtils.GetPlayer()!.Skills.FirstAid.IsEliteLevel)
-            {
-                return;
-            }
-
-            var xpGain = SkillsExtendedPlugin.SkillData.FirstAid.XpPerAction;
-
-            Player.ExecuteSkill(() => skillMgrExt.FirstAidAction.Complete(xpGain));
-
-#if DEBUG
-            Logger.LogDebug("APPLYING FIRST AID XP");
-#endif
-        }
-    }
-
-    private static void ApplyNatoRifleXp(Mastering mastering)
-    {
-        if (Player!.Skills!.UsecArsystems.IsEliteLevel)
-        {
-            return;
-        }
-
-        var weaponInHand = Player.HandsController.GetItem();
-        if (!NatoData.Weapons.Contains(weaponInHand.TemplateId))
-        {
-            return;
-        }
-
-        var skillMgrExt = Player.Skills.SkillsExtendedManager;
-
-        if (NatoData.SkillShareEnabled)
-        {
-            var xp = NatoData.XpPerAction * NatoData.SkillShareXpRatio;
-            Player.ExecuteSkill(() => skillMgrExt.BearRifleAction.Complete(xp));
-#if DEBUG
-            SkillsExtendedPlugin.Log.LogDebug($"APPLYING {xp} EASTERN RIFLE SHARED XP");
-#endif
-        }
-
-        Player.ExecuteSkill(() => skillMgrExt.UsecRifleAction.Complete(NatoData.XpPerAction));
-#if DEBUG
-        SkillsExtendedPlugin.Log.LogDebug("APPLYING NATO RIFLE XP");
-#endif
-    }
-
-    private static void ApplyEasternRifleXp(Mastering mastering)
-    {
-        if (Player!.Skills!.BearAksystems.IsEliteLevel)
-        {
-            return;
-        }
-
-        var weaponInHand = Player!.HandsController.GetItem();
-        if (!EasternData.Weapons.Contains(weaponInHand.TemplateId))
-        {
-            return;
-        }
-
-        var skillMgrExt = Player.Skills.SkillsExtendedManager;
-        if (EasternData.SkillShareEnabled)
-        {
-            var xp = EasternData.XpPerAction * EasternData.SkillShareXpRatio;
-            Player.ExecuteSkill(() => skillMgrExt.UsecRifleAction.Complete(xp));
-
-#if DEBUG
-            SkillsExtendedPlugin.Log.LogDebug($"APPLYING {xp} EASTERN RIFLE SHARED XP");
-#endif
-        }
-
-        Player.ExecuteSkill(() => skillMgrExt.BearRifleAction.Complete(EasternData.XpPerAction));
-
-#if DEBUG
-        SkillsExtendedPlugin.Log.LogDebug($"APPLYING {EasternData.XpPerAction} EASTERN RIFLE XP");
 #endif
     }
 

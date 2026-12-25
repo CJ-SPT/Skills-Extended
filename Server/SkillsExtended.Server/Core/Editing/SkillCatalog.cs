@@ -284,7 +284,7 @@ public static class SkillCatalog
         ["BuffMeleePowerIncMax"] = "Melee power bonus at maximum level",
         ["BuffRestorationElite"] = "Breath recovery elite bonus",
         ["BuffRestorationMax"] = "Breath recovery bonus at maximum level",
-        ["BuffSprintSpeedIncMax"] = "Sprint speed bonus at maximum level",
+        ["BuffSprintSpeedIncMax"] = "Movement and sprint speed bonus at maximum level",
         ["BuffSurviobilityIncPerLevel"] = "Limb Loss Death Chance Reduction Per Level",
         ["BuffThrowDistanceIncMax"] = "Throw distance bonus at maximum level",
         ["ColliderSpeedBuffMax"] = "Bush and swamp movement bonus at maximum level",

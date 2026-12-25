@@ -21,18 +21,22 @@ internal class HealthEffectUseTimePatch : ModulePatch
         // including the body-part multiplier, without changing the shared template.
         var effect = __result?.TryCast<ActiveHealthController.MedEffect>();
         if (effect == null || effect.WorkStateTime <= 0) return;
-        var delta = effect.WorkStateTime * SpeedBonus(item);
-        if (delta <= 0) return;
-        effect.WorkStateTime -= delta;
-        effect.WholeTime -= delta;
+        var speed = SpeedMultiplier(item);
+        if (speed == 1f) return;
+        // A 25% faster animation takes 80% of the original time. Subtracting
+        // 25% instead ends long treatments before the animation can finish.
+        var workTime = effect.WorkStateTime / speed;
+        effect.WholeTime -= effect.WorkStateTime - workTime;
+        effect.WorkStateTime = workTime;
     }
 
-    internal static float SpeedBonus(Item item)
+    internal static float SpeedMultiplier(Item item)
     {
-        if (!SkillsExtendedPlugin.SkillData.FirstAid.Enabled) return 0;
+        if (!SkillsExtendedPlugin.SkillData.FirstAid.Enabled) return 1f;
         // On headless hosts the owner can differ from the local player.
         var manager = item?.Owner?.TryCast<InventoryController>()?.Profile?.SkillsInfo?.TryCast<SkillManager>();
-        return manager?.SkillsExtendedManager?.FirstAidItemSpeedBuff?.Value ?? 0;
+        var bonus = manager?.SkillsExtendedManager?.FirstAidItemSpeedBuff?.Value ?? 0;
+        return float.IsFinite(bonus) && bonus > 0 ? 1f + bonus : 1f;
     }
 }
 
@@ -49,6 +53,6 @@ internal class SpawnPatch : ModulePatch
     [PatchPrefix]
     public static void PreFix(Player.MedsController __instance, ref float animationSpeed)
     {
-        animationSpeed *= 1f + HealthEffectUseTimePatch.SpeedBonus(__instance?.Item);
+        animationSpeed *= HealthEffectUseTimePatch.SpeedMultiplier(__instance?.Item);
     }
 }

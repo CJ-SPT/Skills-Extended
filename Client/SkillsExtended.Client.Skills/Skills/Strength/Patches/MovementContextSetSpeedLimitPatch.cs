@@ -14,16 +14,22 @@ public class MovementContextSetSpeedLimitPatch : ModulePatch
     [PatchPrefix]
     public static bool Prefix(MovementContext __instance)
     {
-        if (!SkillsExtendedPlugin.SkillData.Strength.Enabled || !__instance._player.IsYourPlayer)
+        // Obstacle callbacks can run before a body has a profile or during teardown.
+        var player = __instance?._player;
+        if (SkillsExtendedInfo.IsFikaHeadless || SkillsExtendedPlugin.SkillData?.Strength?.Enabled != true
+            || !player || !player.IsYourPlayer
+            || player.Profile?.Skills?.SkillsExtendedManager is not { } skills
+            || __instance._enteredObstacles is not { } obstacles)
         {
             return true;
         }
 
-        var skills = __instance._player.Skills.SkillsExtendedManager;
         var conditions = EPhysicalCondition.None;
         var hasSwampSpeedLimit = false;
-        foreach (var obstacle in __instance._enteredObstacles)
+        foreach (var obstacle in obstacles)
         {
+            if (!obstacle)
+                continue;
             conditions |= obstacle.ConditionsMask;
             hasSwampSpeedLimit |= obstacle._hasSwampSpeedLimit;
         }

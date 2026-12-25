@@ -9,29 +9,39 @@
   <ItemGroup>
     <ProjectReference Include="../../SkillsExtended.Common/SkillsExtended.Common.csproj" />
     <Compile Include="../../Client/SkillsExtended.Client.API/ExtendedBuffId.cs" Link="Production/ExtendedBuffId.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Core/BuffIdentifiers.cs" Link="Production/BuffIdentifiers.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/UI/Patches/BuffDescriptionPatch.cs" Link="Production/BuffDescriptionPatch.cs" />
+    <None Include="../../Server/SkillsExtended.Server/Resources/Locales/ch.json;../../Server/SkillsExtended.Server/Resources/Locales/ru.json" Link="Locales/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Client/SkillsExtended.Client.API/SkillsExtendedManager.cs" Link="Production/SkillsExtendedManager.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Core/SkillLists.cs" Link="Production/SkillLists.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Practice/PracticeSettings.cs" Link="Production/PracticeSettings.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Practice/PracticeSession.cs" Link="Production/PracticeSession.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Core/Patches/SkillClassOnTriggerPatch.cs" Link="Production/SkillClassOnTriggerPatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Core/Patches/MasteringOnTriggerPatch.cs" Link="Production/MasteringOnTriggerPatch.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Shared/RaidXp.cs" Link="Production/RaidXp.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/WeaponSkills/Patches/UpdateWeaponsPatch.cs" Link="Production/UpdateWeaponsPatch.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Models/WeaponClasses.cs" Link="Production/WeaponClasses.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Helpers/CursorSettings.cs" Link="Production/CursorSettings.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Electronics/HackingInputState.cs" Link="Production/HackingInputState.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Signals/SignalsKeyboard.cs" Link="Production/SignalsKeyboard.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Electronics/HackingUiInputState.cs" Link="Production/HackingUiInputState.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Electronics/ElectronicsCursorPatch.cs" Link="Production/ElectronicsCursorPatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/LockPicking/PickingPracticeCursorPatches.cs" Link="Production/PickingPracticeCursorPatches.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/LockPicking/PickingInputPatches.cs" Link="Production/PickingInputPatches.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Electronics/ElectronicsDoorRegistry.cs" Link="Production/ElectronicsDoorRegistry.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Electronics/PdaQuickSlotPatches.cs" Link="Production/PdaQuickSlotPatches.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/SkillClasses/Physical/*.cs" Link="Production/Physical/%(Filename)%(Extension)" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Core/Patches/CreateSkillPatches.cs" Link="Production/CreateSkillPatches.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Core/Patches/NativeSkillBonusesPatch.cs" Link="Production/NativeSkillBonusesPatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/FieldMedicine/Patches/PersonalBuffPatch.cs" Link="Production/PersonalBuffPatch.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/FieldMedicine/Patches/PersonalBuffStringPatches.cs" Link="Production/PersonalBuffStringPatches.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/FirstAid/Patches/HealthEffectComponentPatch.cs" Link="Production/HealthEffectComponentPatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/FirstAid/Patches/HealthEffectUseTimePatch.cs" Link="Production/HealthEffectUseTimePatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/SilentOps/Patches/MeleeSpeedPatch.cs" Link="Production/MeleeSpeedPatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/ProneMovement/Patches/ProneMoveStatePatch.cs" Link="Production/ProneMoveStatePatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/SilentOps/Patches/DoorSoundPatch.cs" Link="Production/DoorSoundPatch.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Strength/Patches/MovementContextSetSpeedLimitPatch.cs" Link="Production/MovementContextSetSpeedLimitPatch.cs" />
+    <Compile Include="../../Client/SkillsExtended.Client.Skills/Skills/Strength/Patches/StrengthSpeedPatch.cs" Link="Production/StrengthSpeedPatch.cs" />
     <Compile Include="../../Server/SkillsExtended.Server/Patches/QuestExperienceRewardPatch.cs" Link="Production/QuestExperienceRewardPatch.cs" />
     <Compile Include="../../Server/SkillsExtended.Server/Patches/QuestMoneyRewardPatch.cs" Link="Production/QuestMoneyRewardPatch.cs" />
     <Compile Include="../../Server/SkillsExtended.Server/Patches/CultistProductionPatch.cs" Link="Production/CultistProductionPatch.cs" />

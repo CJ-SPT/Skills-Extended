@@ -121,7 +121,12 @@ namespace HarmonyLib
 }
 namespace SPTushonka.Reflection.Patching
 {
-    public abstract class ModulePatch { protected abstract MethodBase GetTargetMethod(); }
+    public abstract class ModulePatch
+    {
+        public static MethodBase EnabledTarget;
+        public void Enable() => EnabledTarget = GetTargetMethod();
+        protected abstract MethodBase GetTargetMethod();
+    }
     public class PatchPostfixAttribute : Attribute { }
 }
 namespace SkillsExtended
@@ -178,6 +183,7 @@ namespace SkillsExtended.Skills.Signals
         { Fixture.Placements++; return Fixture.Placement(); }
     }
 }
+namespace Fika.Core.Main.Utils { public static class FikaBackendUtils { public static bool IsHeadless; } }
 namespace Fika.Core.Main.GameMode { public class CoopGame : BaseLocalGame<EftGamePlayerOwner> { } }
 namespace Fika.Headless.Classes.GameMode
 {

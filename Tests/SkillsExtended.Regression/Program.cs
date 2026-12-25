@@ -58,11 +58,14 @@ var failures = new List<string>();
 var assertions = 0;
 LevelingClientChecks.Run(Check);
 Run("Headless First Aid and melee initialization", () => FirstAidSpeedChecks.Run(config, Check));
+Run("Raid XP follows the current body and profile", () => RaidXpChecks.Run(Check));
+Run("Weapon updates tolerate inventory and screen changes", () => WeaponUpdateChecks.Run(Check));
 Run(
     "Skill registration preserves unique save and display entries",
     () => SkillListChecks.Run(Check)
 );
 Run("Built-in skill bonus overrides", () => NativeBonusChecks.Run(Check));
+Run("Localized custom buff descriptions", () => BuffDescriptionChecks.Run(Check));
 Run("Hacking cursor and UI event ownership", () => HackingUiInputChecks.Run(Check));
 Run("Skills screen practice settings and launch ownership", () => PracticeChecks.Run(Check));
 Run(
@@ -70,6 +73,7 @@ Run(
     () => SignalsKeyboardChecks.Run(Check)
 );
 Run("Electronic keypad discovery and authority lookup", () => ElectronicsDoorChecks.Run(Check));
+Run("Modified PDA stays out of hands and quick slots", () => PdaQuickSlotChecks.Run(Check));
 Run(
     "Hacking practice never enables player-dependent raid input",
     () =>
@@ -377,10 +381,36 @@ Run(
             };
         var personal = (EFT.HealthSystem.EffectsSettings.StimulatorSettings.StimulatorBuffSettings)
             template.Clone();
+        PersonalBuffPatch.PostFix(null, personal);
+        PersonalBuffPatch.PostFix(new SkillManager(), personal);
+        PersonalBuffPatch.PostFix(manager, null);
+        Equal(100, personal.Duration, "missing player skills leave the injector alone");
         PersonalBuffPatch.PostFix(manager, personal);
         Equal(125, personal.Duration, "personal duration");
         Equal(0.6, personal.Chance, "personal chance");
         Equal(100, template.Duration, "template remains unchanged");
+        var previous = SkillsExtended.Utils.GameUtils.SkillManager;
+        try
+        {
+            SkillsExtended.Utils.GameUtils.SkillManager = manager;
+            var shortView = template;
+            var fullView = template;
+            PersonalBuffStringPatch.Prefix(ref shortView);
+            PersonalBuffFullStringPatch.Prefix(ref fullView);
+            Check(shortView.GetStringValue() == "125" && fullView.GetFullStringValue("t=") == "t=125",
+                "both injector tooltip formats use the same duration as treatment");
+            Equal(0.6, fullView.Chance, "tooltip shows the personal chance");
+            Equal(100, template.Duration, "viewing an injector twice leaves the template unchanged");
+            template.Chance = 0.95f;
+            var highChance = template;
+            PersonalBuffStringPatch.Prefix(ref highChance);
+            Equal(1, highChance.Chance, "displayed and applied probability cannot exceed 100%");
+            template.IsBuff = false;
+            var penalty = template;
+            PersonalBuffStringPatch.Prefix(ref penalty);
+            Check(ReferenceEquals(template, penalty), "negative effects use the native description");
+        }
+        finally { SkillsExtended.Utils.GameUtils.SkillManager = previous; }
         personal.IsBuff = false;
         PersonalBuffPatch.PostFix(manager, personal);
         Equal(125, personal.Duration, "negative effects unchanged");
@@ -490,13 +520,24 @@ Run(
         config.SilentOps.Enabled = true;
     }
 );
+Run("Strength movement and sprint speed", () => StrengthSpeedChecks.Run(Check));
 Run(
     "Strength obstacles, elite entry and exit, and disabled/nonlocal bypass",
     () =>
     {
-        var player = new Player { IsYourPlayer = true, Skills = Manager() };
+        var context = new MovementContext();
+        Check(MovementContextSetSpeedLimitPatch.Prefix(context), "missing body uses original");
+        var player = context._player = new Player { IsYourPlayer = true, Profile = null };
+        Check(MovementContextSetSpeedLimitPatch.Prefix(context), "missing profile uses original");
+        player.Profile = new();
+        Check(MovementContextSetSpeedLimitPatch.Prefix(context), "uninitialized skills use original");
+        player.Skills = Manager();
         player.Skills.SkillsExtendedManager.StrengthBushSpeedIncBuff.Value = 0.5f;
-        var context = new MovementContext { _player = player };
+        SkillsExtendedInfo.IsFikaHeadless = true;
+        try { Check(MovementContextSetSpeedLimitPatch.Prefix(context), "headless uses original"); }
+        finally { SkillsExtendedInfo.IsFikaHeadless = false; }
+        context._enteredObstacles.Add(null);
+        context._enteredObstacles.Add(new() { Destroyed = true, ConditionsMask = EPhysicalCondition.ProneMovementDisabled });
         context._enteredObstacles.Add(
             new()
             {
@@ -508,6 +549,7 @@ Run(
             }
         );
         Check(!MovementContextSetSpeedLimitPatch.Prefix(context), "local enabled override");
+        Check(!context.PhysicalConditionIs(EPhysicalCondition.ProneMovementDisabled), "destroyed obstacle ignored");
         Equal(0.3, context.SwampLimit.Value, "nonelite speed reduction");
         Check(
             context.PhysicalConditionIs(EPhysicalCondition.SprintDisabled),

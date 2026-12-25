@@ -1,7 +1,9 @@
 <Project>
   <PropertyGroup>
+    <SkillsExtendedSptTarget>5.0.x</SkillsExtendedSptTarget>
     <VersionPrefix>4.0.0</VersionPrefix>
-    <VersionSuffix>beta.1</VersionSuffix>
+    <FikaVersionPrefix>2.0.0</FikaVersionPrefix>
+    <VersionSuffix>beta.2</VersionSuffix>
     <LangVersion>latest</LangVersion>
     <RootNamespace>SkillsExtended</RootNamespace>
     <DeploySkillsExtended Condition="'$(DeploySkillsExtended)' == '' And '$(DeployOnBuild)' != ''">$(DeployOnBuild)</DeploySkillsExtended>

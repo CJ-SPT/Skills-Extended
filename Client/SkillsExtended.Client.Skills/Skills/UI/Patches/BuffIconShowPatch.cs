@@ -114,6 +114,7 @@ internal class BuffIconShowPatch : ModulePatch
                 );
                 break;
             case ExtendedBuffId.StrengthColliderSpeedBuff:
+            case ExtendedBuffId.StrengthColliderSpeedBuffElite:
                 __instance._icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.StrengthBuffSprintSpeedInc
                 );

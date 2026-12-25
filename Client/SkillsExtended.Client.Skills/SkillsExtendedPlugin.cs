@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace SkillsExtended;
 
-[BepInPlugin(SkillsExtendedInfo.MOD_GUID, "Skills Extended", SkillsExtendedInfo.VERSION)]
+[BepInPlugin(SkillsExtendedInfo.MOD_GUID, "Skills Extended", SkillsExtendedInfo.PLUGIN_VERSION)]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.sptushonka.core", "5.0.0")]
@@ -51,6 +51,7 @@ public sealed class SkillsExtendedPlugin : BasePlugin
         Log = base.Log;
         SkillIdentifiers.Register();
         ClassInjector.RegisterTypeInIl2Cpp<RaidMemory>();
+        ClassInjector.RegisterTypeInIl2Cpp<Skills.Shared.RaidXp>();
         ClassInjector.RegisterTypeInIl2Cpp<Skills.LockPicking.LockPickingGame>();
         ClassInjector.RegisterTypeInIl2Cpp<Skills.LockPicking.PickingRuntime>();
         ClassInjector.RegisterTypeInIl2Cpp<Skills.Hacking.HackingView>();

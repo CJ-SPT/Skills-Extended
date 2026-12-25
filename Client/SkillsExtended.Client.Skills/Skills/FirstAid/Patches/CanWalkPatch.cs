@@ -16,7 +16,8 @@ internal class CanWalkPatch : ModulePatch
     [PatchPostfix]
     public static void PostFix(MovementContext __instance, ref bool __result)
     {
-        if (!__instance._player.IsYourPlayer)
+        var player = __instance._player;
+        if (SkillsExtendedInfo.IsFikaHeadless || !player || !player.IsYourPlayer)
             return;
 
         if (LockPickingGame.Current && LockPickingGame.Current.InRaid)
@@ -25,12 +26,8 @@ internal class CanWalkPatch : ModulePatch
             return;
         }
 
-        var skillMgrExt = __instance._player.Skills.SkillsExtendedManager;
-        var skillData = SkillsExtendedPlugin.SkillData.FirstAid;
-
-        if (!skillData.Enabled)
-            return;
-        if (!skillMgrExt.FirstAidMovementSpeedBuffElite)
+        if (SkillsExtendedPlugin.SkillData?.FirstAid?.Enabled != true
+            || player.Profile?.Skills?.SkillsExtendedManager?.FirstAidMovementSpeedBuffElite?.Value != true)
             return;
 
         __result = __instance.ObstacleCollisionFacade.CanMove();

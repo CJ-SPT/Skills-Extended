@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using EFT;
 using SPTushonka.Reflection.Commands;
-using EFT.UI;
 using SkillsExtended.Hacking;
 using SkillsExtended.Hacking.UI;
 using TMPro;
@@ -210,7 +209,7 @@ public sealed class HackingView(System.IntPtr pointer) : MonoBehaviour(pointer)
 
         try
         {
-            FindObjectOfType<ConsoleScreen>()?.SetVisible(false);
+            Utils.GameUtils.HideConsole();
             var view = Create(true);
             view._level = level;
             view._seed = unchecked((uint)seed);

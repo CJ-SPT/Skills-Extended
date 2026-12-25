@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using EFT;
 using SPTushonka.Reflection.Commands;
-using EFT.UI;
 using SkillsExtended.Config.Skills;
 using SkillsExtended.Signals;
 using SkillsExtended.Skills.Hacking;
@@ -111,7 +110,7 @@ public sealed partial class SignalsView(System.IntPtr pointer) : MonoBehaviour(p
         view._practice.Ready();
         try
         {
-            FindObjectOfType<ConsoleScreen>()?.SetVisible(false);
+            Utils.GameUtils.HideConsole();
             view.Build();
         }
         catch (Exception e)

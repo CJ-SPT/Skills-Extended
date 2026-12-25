@@ -14,7 +14,8 @@ namespace SkillsExtended.Utils
         public static EFT.SkillManager SkillManager;
         public static EFT.SkillManager GetSkillManager() => SkillManager;
         public static bool IsScav() => false;
-        public static EFT.Profile GetProfile(EFT.EPlayerSide side) => new();
+        public static EFT.Profile Profile = new();
+        public static EFT.Profile GetProfile(EFT.EPlayerSide side) => Profile;
     }
 }
 
@@ -48,6 +49,12 @@ namespace SPTarkov.Reflection.Patching
 namespace SPTarkov.DI.Annotations { public class Injectable : Attribute; }
 namespace UnityEngine
 {
+    public class MonoBehaviour : Object
+    {
+        public MonoBehaviour(IntPtr pointer) { }
+        public EFT.GameWorld World;
+        public T GetComponent<T>() where T : class => World as T;
+    }
     public static class Mathf
     {
         public static float Clamp(float value, float min, float max) => Math.Clamp(value, min, max);
@@ -58,7 +65,11 @@ namespace UnityEngine
 }
 namespace SkillsExtended
 {
-    public static class SkillsExtendedPlugin { public static Config.SkillsConfig SkillData; }
+    public static class SkillsExtendedPlugin
+    {
+        public static Config.SkillsConfig SkillData;
+        public static SPTushonka.Reflection.Patching.TestLogger Log = new();
+    }
 }
 namespace JsonType
 {
@@ -73,6 +84,13 @@ namespace EFT.HealthSystem
     public interface IHealthEffect;
     public class ActiveHealthController
     {
+        private readonly List<Il2CppSystem.Action<IHealthEffect>> _effects = [];
+        public void add_EffectStartedEvent(Il2CppSystem.Action<IHealthEffect> handler) => _effects.Add(handler);
+        public void remove_EffectStartedEvent(Il2CppSystem.Action<IHealthEffect> handler) => _effects.Remove(handler);
+        public void StartEffect(IHealthEffect effect) => _effects.ForEach(handler => handler.Invoke(effect));
+        public bool HasSubscribers => _effects.Count > 0;
+        public class Stimulator : IHealthEffect;
+        public class PainKiller : IHealthEffect;
         public void DoMedEffect() { }
         public class MedEffect : IHealthEffect
         {
@@ -92,6 +110,8 @@ namespace EFT.HealthSystem
                 public bool IsBuff = true;
                 public float Duration, Chance;
                 public object Clone() => MemberwiseClone();
+                public string GetStringValue() => Duration.ToString();
+                public string GetFullStringValue(string prefix) => prefix + Duration;
             }
             public void GetPersonalBuffSettings() { }
         }
@@ -103,11 +123,24 @@ namespace EFT.InventoryLogic
     public class MedKitComponent;
     public class Item
     {
+        public string Id;
+        public string TemplateId;
         public object Owner;
         public bool IsMedKit = true;
         public T GetItemComponent<T>() where T : class, new() => IsMedKit ? new T() : null;
     }
-    public class InventoryController { public InventoryProfile Profile = new(); }
+    public enum EBoundItem { Item4, Item5, Item6 }
+    public class FastAccess
+    {
+        public readonly Dictionary<EBoundItem, Item> BoundItems = new();
+        public Item GetBoundItem(EBoundItem slot) => BoundItems.GetValueOrDefault(slot);
+    }
+    public class InventoryController
+    {
+        public InventoryProfile Profile = new();
+        public FastAccess FastAccess = new();
+        public bool IsAtBindablePlace(Item item) => true;
+    }
     public class InventoryProfile { public object SkillsInfo; }
     public class HealthEffectsComponent
     {
@@ -137,7 +170,13 @@ namespace EFT
     public enum ESkillClass { Physical }
     public class BaseSkill { public virtual void OnTrigger(SkillManager.SkillAction skillAction, float val) { } }
     public class Mastering : BaseSkill;
-    public class Profile { public object BonusController = new(); }
+    public class Profile
+    {
+        public object BonusController = new();
+        public SkillManager Skills = new();
+        public InventoryLogic.Inventory Inventory = new();
+    }
+    public class GameWorld : UnityEngine.Object { public Player MainPlayer; }
     public enum EPlayerSide { Savage, Usec }
     public class Skill : BaseSkill
     {
@@ -147,8 +186,19 @@ namespace EFT
         public Skill() { }
         public Skill(SkillManager manager, ESkillId id, ESkillClass cls, SkillManager.SkillAction[] actions, SkillManager.Buff[] buffs) { Id = id; }
     }
-    public class Player
+    public interface IHandsController;
+    public class Player : UnityEngine.Object
     {
+        public InventoryLogic.InventoryController InventoryController = new();
+        public void SetQuickSlotItem(InventoryLogic.EBoundItem slot, Comfort.Common.Callback<IHandsController> callback) { }
+        public class AbstractHandsController : UnityEngine.Object
+        {
+            public InventoryLogic.Item Item;
+            public InventoryLogic.Item GetItem() => Item;
+        }
+        public AbstractHandsController HandsController;
+        public HealthSystem.ActiveHealthController ActiveHealthController = new();
+        public Profile Profile = new();
         public class MedsController
         {
             public InventoryLogic.Item Item = new();
@@ -156,11 +206,11 @@ namespace EFT
         }
         public enum ESpeedLimit { Swamp }
         public bool IsYourPlayer;
-        public SkillManager Skills = new();
+        public SkillManager Skills { get => Profile.Skills; set => Profile.Skills = value; }
         public void ExecuteSkill(Action action) => action();
     }
     public class ProneMovePlayerState;
-    public class ObstacleCollider
+    public class ObstacleCollider : UnityEngine.Object
     {
         public EPhysicalCondition ConditionsMask;
         public bool _hasSwampSpeedLimit;
@@ -168,6 +218,8 @@ namespace EFT
     public class MovementContext
     {
         public Player _player;
+        public float MaxSpeed, SprintingSpeed, SprintingSpeedPerkMultiplier;
+        public void UpdateStrengthCurveCache() { }
         public object CurrentState;
         public float CovertMovementVolume => 0.8f;
         public float StateSpeedLimit = 1f;
@@ -185,6 +237,12 @@ namespace EFT
     }
     public partial class SkillManager
     {
+        public Skill UsecArsystems = new(), BearAksystems = new(), FirstAid = new(), FieldMedicine = new();
+        private readonly List<Il2CppSystem.Action<Mastering>> _mastery = [];
+        public void add_OnMasteringExperienceChanged(Il2CppSystem.Action<Mastering> handler) => _mastery.Add(handler);
+        public void remove_OnMasteringExperienceChanged(Il2CppSystem.Action<Mastering> handler) => _mastery.Remove(handler);
+        public void RaiseMastering() => _mastery.ForEach(handler => handler.Invoke(new Mastering()));
+        public bool HasSubscribers => _mastery.Count > 0;
         public SkillsExtended.SkillsExtendedManager SkillsExtendedManager;
         public enum EBuffType { Elite }
         public class Buff { public EBuffId Id; public EBuffType BuffType; }
@@ -203,7 +261,8 @@ namespace EFT
         {
             public SkillAction Factor(float value) => this;
             public SkillAction Factor(Func<MovementParams, float> factor) => this;
-            public void Complete(float value) { }
+            public float Total;
+            public void Complete(float value) => Total += value;
         }
         public class SkillAction<T> : SkillAction
         {

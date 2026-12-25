@@ -1,8 +1,29 @@
 [
   {
-    "Version": "4.0.0-beta.1",
-    "ReleaseDate": "Development build",
+    "Version": "4.0.0-beta.2",
+    "ReleaseDate": "December 25, 2026",
     "IsLatest": true,
+    "Improvements": [
+      "Choose the SPT 5.0.x core ZIP and matching optional Fika add-on from the same release.",
+      "You can edit missing extended skills before the first raid without losing existing progress.",
+      "Lock Picking tips and the Signals exit label now resize for longer translations."
+    ],
+    "BugFixes": [
+      "All 34 custom buffs now display localized descriptions and current values.",
+      "The Modified PDA uses the correct shader for EFT build 48982 to fix the pink preview.",
+      "First Aid treatment time stays in sync with faster surgery animations. Injector tooltips include your Field Medicine bonuses.",
+      "Weapon and medical XP follow your active character after respawning. Weapon updates handle inventory changes.",
+      "The Strength speed bonus applies to walking and sprinting. Obstacle checks handle headless hosts.",
+      "Movement and sprint keys stay inside Lock Picking. Escape still cancels the attempt.",
+      "The Modified PDA stays in your inventory even if an old quick-slot binding is present.",
+      "Signals retries reward choices that leave too little space or budget to fill the cache.",
+      "Fika headless hosts can initialize Signals even when the plugin list misses their role."
+    ]
+  },
+  {
+    "Version": "4.0.0-beta.1",
+    "ReleaseDate": "December 23, 2026",
+    "IsLatest": false,
     "Features": [
       "Support for SPT 5.0 and the IL2CPP client on EFT build 48982."
     ],

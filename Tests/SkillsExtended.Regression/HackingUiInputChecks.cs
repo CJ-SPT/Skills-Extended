@@ -128,6 +128,13 @@ public static class HackingUiInputChecks
             && CursorSwitcher.LastCursor == ECursorType.Invisible,
             "Picking locks and hides both cursor and texture immediately on open");
         LockPickingGame.Current = new() { InRaid = false };
+        var owner = new GamePlayerOwner { Player = new Player { IsYourPlayer = true } };
+        var axes = new Il2CppStructArray<float>(-1, .2f, .3f);
+        var translated = InputNode.ETranslateResult.Ignore;
+        check(PickingAxesPatch.Prefix(owner, axes) && axes.AsSpan()[0] == -1
+            && PickingCommandsPatch.Prefix(owner, ECommand.Escape, ref translated)
+            && !LockPickingGame.Current.Aborted,
+            "Practice leaves translated raid controls untouched");
         for (var frame = 0; frame < 120; frame++)
         {
             result = ECursorResult.ShowCursor; // Native Skills/Menu nodes win before our postfix.
@@ -144,12 +151,31 @@ public static class HackingUiInputChecks
         PickingPracticeCursor.Release();
         check(manager.Decision == ECursorResult.ShowCursor, "Repeated cursor cleanup is harmless");
         LockPickingGame.Current.InRaid = true;
+        var remote = new GamePlayerOwner { Player = new Player() };
+        check(PickingAxesPatch.Prefix(remote, axes) && axes.AsSpan()[0] == -1
+            && PickingCommandsPatch.Prefix(remote, ECommand.Escape, ref translated)
+            && !LockPickingGame.Current.Aborted,
+            "Other players cannot interrupt the local picking window");
+        check(!PickingAxesPatch.Prefix(owner, axes) && !axes.AsSpan().ContainsAnyExcept(0f)
+            && !LockPickingGame.Current.Aborted,
+            "A movement axis after toggling tension is consumed without cancelling");
+        foreach (var command in new[] { ECommand.ToggleSprinting, ECommand.Jump, ECommand.ToggleDuck, ECommand.ToggleProne })
+        {
+            translated = InputNode.ETranslateResult.Ignore;
+            check(!PickingCommandsPatch.Prefix(owner, command, ref translated)
+                && translated == InputNode.ETranslateResult.BlockAll && !LockPickingGame.Current.Aborted,
+                $"Fine control and rebound picking keys consume {command} without cancelling");
+        }
         result = ECursorResult.ShowCursor;
         var showCursor = true;
         Dispatch();
         PickingPracticeVisibilityPatch.Prefix(ref showCursor);
         check(result == ECursorResult.LockCursor && !showCursor,
             "Raid and practice picking both capture the pointer");
+        translated = InputNode.ETranslateResult.Ignore;
+        check(!PickingCommandsPatch.Prefix(owner, ECommand.Escape, ref translated)
+            && translated == InputNode.ETranslateResult.BlockAll && LockPickingGame.Current.Aborted,
+            "Escape exits raid picking without opening the pause menu");
         LockPickingGame.Current = null;
         PickingPracticeCursor.Release();
         showCursor = true;
@@ -226,6 +252,12 @@ namespace EFT.UI
 
 namespace EFT.InputSystem
 {
+    public enum ECommand { ToggleSprinting, Jump, ToggleDuck, ToggleProne, Escape }
+    public class InputNode
+    {
+        public enum ETranslateResult { Ignore, BlockAll }
+    }
+
     public class InputManager : UnityEngine.Object
     {
         public ECursorResult _shouldLockCursor;
@@ -246,6 +278,8 @@ namespace SkillsExtended.Skills.LockPicking
     {
         public static LockPickingGame Current;
         public bool InRaid;
+        public bool Aborted;
+        public void Abort() => Aborted = true;
     }
 }
 

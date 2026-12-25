@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Reflection;
 using EFT;
 using Newtonsoft.Json.Utilities;
 using SkillsExtended.Hacking;
@@ -15,15 +14,7 @@ internal static class SkillIdentifiers
     internal static void Register()
     {
         Extend<ESkillId>([(HackingIds.Skill, "Hacking"), (SignalsIds.Skill, "SignalsIntelligence")]);
-        var buffs = typeof(ExtendedBuffId).GetFields(BindingFlags.Static | BindingFlags.Public)
-            .Select(field => (Convert.ToUInt64(field.GetRawConstantValue()), field.Name));
-        Extend<EBuffId>([.. buffs,
-            (HackingIds.CoherenceBuff, "HackingCoherence"),
-            (HackingIds.StrengthBuff, "HackingStrength"),
-            (HackingIds.SlotsBuff, "HackingUtilitySlots"),
-            (SignalsIds.Accuracy, "SignalsBearingAccuracy"),
-            (SignalsIds.Tuning, "SignalsTuningTolerance"),
-            (SignalsIds.Memory, "SignalsReadingMemory")]);
+        Extend<EBuffId>(BuffIdentifiers.Names.Select(entry => ((ulong)entry.Key, entry.Value)).ToArray());
     }
 
 #if DEBUG

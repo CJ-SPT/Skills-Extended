@@ -11,6 +11,23 @@ public static class InteropCasts
     public static T TryCast<T>(this object value) where T : class => value as T;
 }
 
+namespace Il2CppInterop.Runtime.Attributes
+{
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class HideFromIl2CppAttribute : Attribute;
+}
+
+namespace Il2CppSystem
+{
+    // Deliberately allocate a distinct wrapper on every conversion. Removing
+    // a newly converted method group must fail the subscriber lifetime checks.
+    public sealed class Action<T>(System.Action<T> callback)
+    {
+        public static implicit operator Action<T>(System.Action<T> callback) => new(callback);
+        public void Invoke(T value) => callback(value);
+    }
+}
+
 namespace SkillsExtended.Skills.Signals
 {
     public class SignalsView : UnityEngine.Object

@@ -22,16 +22,22 @@ internal static class CoachingChecks
             {
                 ProtocolVersion = PickingProtocol.Version, Raid = authority.Raid,
                 Actor = "learner", Door = "door", Attempt = start.Attempt,
-                Operation = "input", Sequence = 1,
+                Operation = "input", Sequence = 1, Tension = true,
             }, skill, tier, 0, 10, null);
             var tick = authority.Advance(.05f).Single();
             var remote = Newtonsoft.Json.JsonConvert.DeserializeObject<PickReply>(
                 Newtonsoft.Json.JsonConvert.SerializeObject(tick));
             check((remote.Coaching != null) == eligible, "Coaching eligibility survives Fika reply serialization");
             if (eligible)
+            {
+                var guide = PickCoachingPresenter.Present(remote.State, remote.Coaching, 0);
+                check(remote.State.Tension && guide.LiftMax > guide.LiftMin
+                    && guide.PressureMax > guide.PressureMin,
+                    "Applying tension keeps both target bands visible during raid coaching");
                 check(remote.Coaching.BindingPin == authority.Active["door"].Engine.Coaching().BindingPin
                     && remote.State.SetPinStates.Length == remote.State.Pins,
                     "Remote coaching reflects the authoritative engine");
+            }
             check(authority.End("door", false).Coaching == null, "Completed attempts stop raid coaching");
         }
         var buffed = new PickingAuthority(new LockPickingData(), 123);

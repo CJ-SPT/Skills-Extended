@@ -2,7 +2,9 @@
 
 Skills Extended expands skill progression in **SPT** with new activities, additional skill effects, and configurable bonuses. Pick mechanical locks, bypass electronic door security, and track hidden signal caches using a Modified PDA.
 
-**Skills Extended 4.0.0-beta.1** for SPT 5.0.x and EFT 1.3.5.1 (build 48982) · **Optional Fika integration 2.0.0-beta.1**
+**Skills Extended 4.0.0-beta.2** for SPT 5.0.x and EFT 1.3.5.1 (build 48982) · **Optional Fika integration 2.0.0-beta.2**
+
+[Read the Beta 2 patch notes and upgrade instructions](docs/patch-notes/4.0.0-beta.2.md).
 
 ## Features
 
@@ -23,7 +25,7 @@ The mod also provides configurable effects for existing physical skills, a web c
 
 ## Installation
 
-1. Download the core ZIP from [Releases](https://github.com/CJ-SPT/Skills-Extended/releases).
+1. Download the core ZIP ending in `-SPT-5.0.x.zip` from [Releases](https://github.com/CJ-SPT/Skills-Extended/releases). Choose the same SPT suffix for the optional Fika ZIP.
 2. Close the game and server before updating an existing installation.
 3. Extract the ZIP into your **SPT installation folder**, merging its `BepInEx` and `SPT_Runtime` folders with the existing folders. Do not place the entire archive inside a single plugins or mods directory.
 4. Start the SPT server, then launch the game normally.
@@ -119,7 +121,7 @@ From the repository root, build the solution with deployment disabled.
 dotnet build 'Skills Extended.sln' -c Release -p:DeploySkillsExtended=false
 ```
 
-Open [release/](release/) for `SkillsExtended-4.0.0-beta.1.zip`. To refresh **both** that file and `SkillsExtendedFika-2.0.0-beta.1.zip`, select **Release-Fika** in Visual Studio or run the following command.
+Open [release/](release/) for `SkillsExtended-4.0.0-beta.2.zip`. To refresh **both** that file and `SkillsExtendedFika-2.0.0-beta.2.zip`, select **Release-Fika** in Visual Studio or run the following command.
 
 ```powershell
 dotnet build 'Skills Extended.sln' -c Release-Fika -p:DeploySkillsExtended=false
@@ -132,6 +134,18 @@ The build logs each ZIP path. Copies are also available beside the server or Fik
 For local development the default layout is `<SPT>/Development/Skills-Extended`. Omit `-p:DeploySkillsExtended=false` to copy files into that installation on build, including the shipped server configuration. Back up local configuration changes first. Use `TarkovDir` to select a different install and `TarkovHeadlessDir` to opt into a second client deployment. The add-on deploys only where Fika is installed.
 
 See [Tests/README.md](Tests/README.md) for offline checks and live gameplay tests.
+
+### Build a release for both SPT versions
+
+Keep separate `4.1.x-dev` and `5.0.x-dev` worktrees with matching game and Fika references. Set the same `VersionPrefix`, `FikaVersionPrefix` and `VersionSuffix` in both `Directory.Build.props` files. Leave the suffix empty for stable builds. These properties also set the plugin and server versions. The 4.1 loader requires numeric plugin versions, so its plugin attributes omit the prerelease suffix.
+
+Run this from either worktree with PowerShell 7.
+
+```powershell
+pwsh -File Tools/Build-Release.ps1
+```
+
+The script expects sibling `SPT 4.1.x` and `SPT 5.0.x` folders with the repository under `Development/Skills-Extended`. Use `-OtherRepo` to select another checkout. It checks both version pairs, builds without deployment, verifies the client patcher layout and collects four SPT-labeled ZIPs in `release/<core-version>/` in the invoking worktree. Use `-OutputDirectory` to change the destination.
 
 ## License
 

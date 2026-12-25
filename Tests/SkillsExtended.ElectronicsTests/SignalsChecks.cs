@@ -640,6 +640,8 @@ internal static class SignalsChecks
                 var template = templates.Items[new MongoId(item!["_tpl"]!.GetValue<string>())];
                 var x = item["location"]!["x"]!.GetValue<int>();
                 var y = item["location"]!["y"]!.GetValue<int>();
+                Check(x >= 0 && y >= 0 && x + template.Properties.Width <= 4
+                    && y + template.Properties.Height <= 3, "loot fits the case");
                 for (var xx = x; xx < x + template.Properties.Width; xx++)
                 for (var yy = y; yy < y + template.Properties.Height; yy++)
                     Check(occupied.Add((xx, yy)), "loot grid does not overlap");
@@ -658,6 +660,31 @@ internal static class SignalsChecks
         service.Start("profile", "disabled", "woods", true);
         Check(service.Get("profile").Error != null, "disabled feature creates no cache");
         snapshot.Skills.SignalsIntelligence.Enabled = true;
+        // Only two Virtexes meet this exact budget. A GPU leaves too little
+        // room in the budget for a second item. One theme is entirely infeasible.
+        const string gpu = "57347ca924597744596b4e71";
+        const string virtex = "5c05308086f7746b2101e90b";
+        var rules = snapshot.Skills.SignalsIntelligence;
+        rules.MinimumLootValue = rules.MaximumLootValue = (int)(2 * prices[virtex]);
+        rules.Loot =
+        [
+            new() { Template = gpu, Theme = "Impossible" },
+            new() { Template = gpu, Theme = "Technical", Weight = 1000 },
+            new() { Template = virtex, Theme = "Technical" },
+        ];
+        for (var i = 0; i < 12; i++)
+        {
+            service.Start("profile", "tight-budget-" + i, "woods", true);
+            var reward = service.Get("profile");
+            var items = JsonNode.Parse(reward.ItemsJson)!.AsArray();
+            Check(reward.Error == null && items.Count == 3
+                && items.Skip(1).All(n => n!["_tpl"]!.GetValue<string>() == virtex),
+                "dead-end rolls and infeasible themes do not suppress an achievable cache");
+        }
+        rules.Loot.RemoveAt(2);
+        service.Start("profile", "impossible-budget", "woods", true);
+        Check(service.Get("profile").Error != null && service.Get("profile").ItemsJson == "[]",
+            "impossible budgets never publish partial or over-budget rewards");
         snapshot.Skills.SignalsIntelligence.Loot =
         [
             new() { Template = "ffffffffffffffffffffffff", Theme = "Missing" },

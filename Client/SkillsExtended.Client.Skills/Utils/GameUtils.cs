@@ -1,5 +1,6 @@
 using Comfort.Common;
 using EFT;
+using EFT.UI;
 using SkillsExtended.Exceptions;
 using SPTushonka.Reflection.Utils;
 
@@ -7,6 +8,14 @@ namespace SkillsExtended.Utils;
 
 public static class GameUtils
 {
+    public static void HideConsole()
+    {
+        var preloader = PreloaderUI.Instance;
+        var console = preloader ? preloader.Console : null;
+        if (console && console.gameObject.activeInHierarchy)
+            console.SetVisible(false);
+    }
+
     /// <summary>
     /// We are in raid, but not the hideout
     /// </summary>
