@@ -13,6 +13,16 @@ namespace SkillsExtended.Patches;
 
 public static class HackingProfile
 {
+    // Starting profiles can omit the opposite faction's skills. The editor
+    // needs every ID registered by the client, even before the first raid.
+    private static readonly SkillTypes[] ExtendedSkills =
+    [
+        SkillTypes.UsecArsystems, SkillTypes.BearAksystems, SkillTypes.Lockpicking,
+        SkillTypes.ProneMovement, SkillTypes.SilentOps, SkillTypes.UsecNegotiations,
+        SkillTypes.BearRawpower, SkillTypes.FirstAid, SkillTypes.FieldMedicine,
+        SkillTypes.Shadowconnections, (SkillTypes)HackingIds.Skill, (SkillTypes)Signals.SignalsIds.Skill,
+    ];
+
     public static void Ensure(PmcData? profile)
     {
         if (profile?.Skills?.Common == null)
@@ -22,19 +32,17 @@ public static class HackingProfile
 
         lock (profile.Skills)
         {
-            var list = profile.Skills.Common.ToList();
-            if (!list.Any(s => (int)s.Id == Signals.SignalsIds.Skill))
-                list.Add(
-                    new CommonSkill { Id = (SkillTypes)Signals.SignalsIds.Skill, Progress = 0 }
-                );
-            if (list.Any(s => (int)s.Id == HackingIds.Skill))
+            var existing = profile.Skills.Common.Select(skill => skill.Id).ToHashSet();
+            List<CommonSkill>? updated = null;
+            foreach (var id in ExtendedSkills)
             {
-                profile.Skills.Common = list;
-                return;
+                if (existing.Contains(id))
+                    continue;
+                updated ??= profile.Skills.Common.ToList();
+                updated.Add(new CommonSkill { Id = id, Progress = 0 });
             }
-
-            list.Add(new CommonSkill { Id = (SkillTypes)HackingIds.Skill, Progress = 0 });
-            profile.Skills.Common = list;
+            if (updated != null)
+                profile.Skills.Common = updated;
         }
     }
 }

@@ -31,8 +31,9 @@ internal class SkillClassCtorPatch : ModulePatch
         ref SkillManager.SkillAction[] actions
     )
     {
-        // This is where we set all of our buffs and actions,
-        // done as a constructor patch, so they always exist when we need them
+        // A manager created before startup may not have run our constructor patch.
+        if (SkillsExtendedPlugin.SkillData is not { } config) return;
+        skillManager.SkillsExtendedManager ??= new SkillsExtendedManager(skillManager, config);
         InitializeNewSkills(skillManager, id, ref buffs, ref actions);
     }
 

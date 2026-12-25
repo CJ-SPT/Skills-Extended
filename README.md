@@ -2,7 +2,9 @@
 
 Skills Extended expands skill progression in **SPT** with new activities, additional skill effects, and configurable bonuses. Pick mechanical locks, bypass electronic door security, and track hidden signal caches using a Modified PDA.
 
-**Core version:** 3.1.1 · **SPT target:** 4.1.x · **Optional Fika integration:** 1.2.2
+**Skills Extended 4.0.0-beta.2** for SPT 4.1.x and EFT build 40743 · **Optional Fika integration 2.0.0-beta.2**
+
+[Read the Beta 2 patch notes and upgrade instructions](docs/patch-notes/4.0.0-beta.2.md).
 
 ## Features
 
@@ -23,7 +25,7 @@ The mod also provides configurable effects for existing physical skills, a web c
 
 ## Installation
 
-1. Download the core ZIP from [Releases](https://github.com/CJ-SPT/Skills-Extended/releases).
+1. Download the core ZIP ending in `-SPT-4.1.x.zip` from [Releases](https://github.com/CJ-SPT/Skills-Extended/releases). Choose the same SPT suffix for the optional Fika ZIP.
 2. Close the game and server before updating an existing installation.
 3. Extract the ZIP into your **SPT installation folder**, merging its `BepInEx` and `SPT_Runtime` folders with the existing folders. Do not place the entire archive inside a single plugins or mods directory.
 4. Start the SPT server, then launch the game normally.
@@ -32,7 +34,7 @@ Install the complete package. It contains client plugins, a client patcher, serv
 
 ### Fika
 
-Install the core package **and** the matching Fika integration ZIP on the host and every client, including a headless host when used. The integration requires Fika **2.2.4 or newer** and is an add-on, not a replacement for the core package.
+Install the core package **and** the matching Fika integration ZIP on the host and every client, including a headless host when used. Use a compatible Fika build for SPT 4.1, version **2.4.3 or newer**.
 
 Use matching Skills Extended core and Fika integration builds across the session. The host controls minigame outcomes, lock state, and shared progression decisions. Mechanical-state and confirmed-set feedback use lockpicking protocol 7: update core and Fika on every host and joining player together; incompatible picking sessions are refused.
 
@@ -147,11 +149,23 @@ Once the patched reference exists, build the full solution without copying files
 dotnet build 'Skills Extended.sln' -c Release -p:DeploySkillsExtended=false
 ```
 
-The full solution build produces core and Fika ZIPs under `artifacts/packages/Release`. If Fika is not installed in the referenced SPT directory, supply its assembly with `-p:FikaAssemblyPath="D:/path/to/Fika.Core.dll"`.
+The full solution build produces core and Fika ZIPs under `artifacts/packages/Release`. If the installed dump or Fika is unavailable, the build also looks for the prepatched `Assembly-CSharp.dll` and `Fika.Core.dll` under `artifacts/references/`. You can also specify the Fika reference with `-p:FikaAssemblyPath="D:/path/to/Fika.Core.dll"`.
 
 Missing custom skill or buff members usually indicate an absent or stale prepatched reference. Check the dump and prepatcher log before changing assembly references. The server's enum declaration is a separate part of the complete installation; generating the client dump does not replace it.
 
 Documentation and notices stay in the repository and are excluded from distributions. See [Tests/README.md](Tests/README.md) for offline checks; in-game and multiplayer behavior still need live validation.
+
+### Build a release for both SPT versions
+
+Keep separate `4.1.x-dev` and `5.0.x-dev` worktrees with matching game and Fika references. Set the same `VersionPrefix`, `FikaVersionPrefix` and `VersionSuffix` in both `Directory.Build.props` files. Leave the suffix empty for stable builds. These properties also set the plugin and server versions. The 4.1 loader requires numeric plugin versions, so its plugin attributes omit the prerelease suffix.
+
+Run this from either worktree with PowerShell 7.
+
+```powershell
+pwsh -File Tools/Build-Release.ps1
+```
+
+The script expects sibling `SPT 4.1.x` and `SPT 5.0.x` folders with the repository under `Development/Skills-Extended`. Use `-OtherRepo` to select another checkout. It checks both version pairs, builds without deployment, verifies the client patcher layout and collects four SPT-labeled ZIPs in `release/<core-version>/` in the invoking worktree. Use `-OutputDirectory` to change the destination.
 
 ## License
 

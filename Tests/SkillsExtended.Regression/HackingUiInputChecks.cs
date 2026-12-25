@@ -99,7 +99,7 @@ public static class HackingUiInputChecks
             "Scene teardown tolerates destroyed UI components and restores menu cursor"
         );
 
-        var owner = new PlayerOwner { Player = new Player { IsYourPlayer = true } };
+        var owner = new GamePlayerOwner { Player = new Player { IsYourPlayer = true } };
         HackingView.Current = new HackingView { InRaid = true };
         var result = ECursorResult.LockCursor;
         ElectronicsCursorPatch.Postfix(owner, ref result);
@@ -135,6 +135,12 @@ public static class HackingUiInputChecks
             && CursorSwitcher.LastCursor == ECursorType.Invisible,
             "Picking locks and hides both cursor and texture immediately on open");
         LockPickingGame.Current = new() { InRaid = false };
+        float[] axes = [-1, .2f, .3f];
+        var translated = InputNode.ETranslateResult.Ignore;
+        check(PickingAxesPatch.Prefix(owner, ref axes) && axes[0] == -1
+            && PickingCommandsPatch.Prefix(owner, ECommand.Escape, ref translated)
+            && !LockPickingGame.Current.Aborted,
+            "Practice leaves translated raid controls untouched");
         var manager = new InputManager();
         for (var frame = 0; frame < 120; frame++)
         {
@@ -152,12 +158,33 @@ public static class HackingUiInputChecks
         PickingPracticeCursor.Release();
         check(manager.Decision == ECursorResult.ShowCursor, "Repeated cursor cleanup is harmless");
         LockPickingGame.Current.InRaid = true;
+        var remote = new GamePlayerOwner { Player = new Player() };
+        check(PickingAxesPatch.Prefix(remote, ref axes) && axes[0] == -1
+            && PickingCommandsPatch.Prefix(remote, ECommand.Escape, ref translated)
+            && !LockPickingGame.Current.Aborted,
+            "Other players cannot interrupt the local picking window");
+        check(!PickingAxesPatch.Prefix(owner, ref axes) && axes.All(axis => axis == 0)
+            && !LockPickingGame.Current.Aborted,
+            "A movement axis after toggling tension is consumed without cancelling");
+        foreach (var command in new[] { ECommand.ToggleSprinting, ECommand.Jump, ECommand.ToggleDuck, ECommand.ToggleProne })
+        {
+            translated = InputNode.ETranslateResult.Ignore;
+            check(!PickingCommandsPatch.Prefix(owner, command, ref translated)
+                && translated == InputNode.ETranslateResult.BlockAll && !LockPickingGame.Current.Aborted,
+                $"Fine control and rebound picking keys consume {command} without cancelling");
+        }
         result = ECursorResult.ShowCursor;
         var showCursor = true;
         PickingPracticeDispatchPatch.Postfix(manager, ref result);
         PickingPracticeVisibilityPatch.Prefix(ref showCursor);
         check(result == ECursorResult.ShowCursor && showCursor,
             "Practice overrides leave raid PlayerOwner cursor policy unchanged");
+        PickingCursorPatch.Postfix(owner, ref result);
+        check(result == ECursorResult.LockCursor, "The raid owner locks the cursor during picking");
+        translated = InputNode.ETranslateResult.Ignore;
+        check(!PickingCommandsPatch.Prefix(owner, ECommand.Escape, ref translated)
+            && translated == InputNode.ETranslateResult.BlockAll && LockPickingGame.Current.Aborted,
+            "Escape exits raid picking without opening the pause menu");
         LockPickingGame.Current = null;
         pickingInput.Restore();
         PickingPracticeDispatchPatch.Postfix(manager, ref result);
@@ -232,6 +259,12 @@ namespace EFT.UI
 
 namespace EFT.InputSystem
 {
+    public enum ECommand { ToggleSprinting, Jump, ToggleDuck, ToggleProne, Escape }
+    public class InputNode
+    {
+        public enum ETranslateResult { Ignore, BlockAll }
+    }
+
     public class InputManager : UnityEngine.Object
     {
         private ECursorResult _shouldLockCursor;
@@ -252,6 +285,8 @@ namespace SkillsExtended.Skills.LockPicking
     {
         public static LockPickingGame Current;
         public bool InRaid;
+        public bool Aborted;
+        public void Abort() => Aborted = true;
     }
 }
 

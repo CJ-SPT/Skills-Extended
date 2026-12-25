@@ -1,10 +1,13 @@
 using System.Reflection;
 using Comfort.Common;
 using EFT;
+using Fika.Core.Main.Utils;
 using Newtonsoft.Json;
+using SkillsExtended;
 using SkillsExtended.Signals;
 using SkillsExtended.Skills.Signals;
 using SkillsExtendedFika;
+using SPT.Reflection.Patching;
 
 var checks = 0;
 void Check(bool condition, string message)
@@ -36,11 +39,23 @@ Check(headlessTarget.Name == "LoadLoot" && headlessTarget.ReturnType == typeof(T
     && headlessTarget.GetParameters()[0].ParameterType == typeof(JsonType.LocationSettings.Location),
     "Headless hook selects the exact native overload without a headless assembly reference");
 HarmonyLib.AccessTools.HideHeadless = true;
+Fixture.Reset(fika: true);
+SignalsHeadlessLootPatch.EnableIfHeadless();
+Check(ModulePatch.EnabledTarget == null && !SkillsExtendedInfo.IsFikaHeadless,
+    "Regular Fika clients never need the optional HeadlessGame type");
 try { Target(new SignalsHeadlessLootPatch()); throw new Exception("Missing type was accepted"); }
 catch (TargetInvocationException e) when (e.InnerException is InvalidOperationException)
 { Check(true, "Missing optional headless API is diagnosed"); }
 HarmonyLib.AccessTools.HideHeadless = false;
-Target(new SignalsHeadlessLootPatch());
+FikaBackendUtils.IsHeadless = true;
+SignalsHeadlessLootPatch.EnableIfHeadless();
+Check(ModulePatch.EnabledTarget == headlessTarget && SkillsExtendedInfo.IsFikaHeadless,
+    "Local headless role enables loot even after a plugin registration failure");
+FikaBackendUtils.IsHeadless = false;
+ModulePatch.EnabledTarget = null;
+Fixture.Reset(fika: true, headless: true);
+SignalsHeadlessLootPatch.EnableIfHeadless();
+Check(ModulePatch.EnabledTarget == headlessTarget, "Registered headless hosts retain their loot hook");
 
 Check(SkillsExtended.Helpers.ConfigurationJson.Deserialize<SkillsExtended.Config.Skills.SignalsIntelligenceData>("{}").ShowCacheArrow,
     "Legacy client settings retain the visible cache arrow");

@@ -307,6 +307,7 @@
     "SkillsExtended.SkillsDeveloperEditor.DraftsSaved": "Drafts saved",
     "SkillsExtended.SkillsDeveloperEditor.DeveloperEditor": "Developer editor: {0}",
     "SkillsExtended.SkillsDeveloperEditor.EmptyDeveloperEditorResponse": "Empty developer editor response.",
+    "SkillsExtended.Pda.InventoryOnly": "Use the Modified PDA from your inventory or at an electronic door.",
     "SkillsExtended.ElectronicsRuntime.HackingIsDisabled": "Hacking is disabled.",
     "SkillsExtended.ElectronicsRuntime.OnlyALivingPmcCanHack": "Only a living PMC can hack.",
     "SkillsExtended.ElectronicsRuntime.ElectronicLockIsUnavailableTryTheReaderAgain": "Electronic lock is unavailable. Try the reader again.",

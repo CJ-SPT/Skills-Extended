@@ -1,4 +1,4 @@
-param([string]$TarkovDir = 'F:\SPT 4.1.x')
+param([string]$TarkovDir = (Join-Path $PSScriptRoot '..\..\..\..'))
 
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
@@ -36,6 +36,6 @@ try
 }
 finally { $core.Dispose() }
 
-$env:SKILLS_EFT_ROOT = $TarkovDir
+$env:SKILLS_EFT_ROOT = (Resolve-Path -LiteralPath $TarkovDir).Path
 dotnet (Join-Path $fixture 'SkillsExtended.ElectronicsTests.dll')
 if ($LASTEXITCODE -ne 0) { throw 'Serialization checks failed.' }

@@ -1,7 +1,6 @@
 ﻿// Credits: Drakiaxyz/SPT
 
 using System.Text.Json.Serialization;
-using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using Range = SemanticVersioning.Range;
@@ -13,7 +12,7 @@ namespace SkillsExtended.Core;
 //       spam, so we purposely use MaxValue here
 
 [Injectable(InjectionType.Singleton)]
-internal class UpdateChecker(ISptLogger<UpdateChecker> logger, ConfigController configController)
+internal class UpdateChecker(ConfigController configController)
     : IOnLoad
 {
     public Task OnLoadAsync(CancellationToken cancellationToken)
@@ -39,7 +38,7 @@ internal class UpdateChecker(ISptLogger<UpdateChecker> logger, ConfigController 
     {
         try
         {
-            var httpClient = new HttpClient();
+            using var httpClient = new HttpClient();
 
             // These headers are _required_ by GitHub API
             httpClient.DefaultRequestHeaders.UserAgent.TryParseAdd("CJ-SPT");

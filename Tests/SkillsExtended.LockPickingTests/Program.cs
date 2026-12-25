@@ -75,12 +75,12 @@ Check(
 
 // Compile-time checks cannot verify a private Harmony target. Check the installed
 // Fika assembly's actual callback signature without starting the game.
-using (
-    var fika = Mono.Cecil.AssemblyDefinition.ReadAssembly(
-        Path.GetFullPath("../../BepInEx/plugins/Fika/Fika.Core.dll")
-    )
-)
+var fikaPath = Environment.GetEnvironmentVariable("FikaAssemblyPath")
+    ?? new[] { "../../BepInEx/plugins/Fika/Fika.Core.dll", "artifacts/references/Fika.Core.dll" }
+        .FirstOrDefault(File.Exists);
+if (fikaPath != null)
 {
+    using var fika = Mono.Cecil.AssemblyDefinition.ReadAssembly(fikaPath);
     var callback = fika
         .MainModule.GetType("Fika.Core.Networking.FikaServer")
         .Methods.Single(m => m.Name == "OnNetworkSettingsPacketReceived");
@@ -101,6 +101,8 @@ using (
         "installed Fika Harmony argument names"
     );
 }
+else
+    Console.WriteLine("Skipping Fika handshake signature checks. Supply FikaAssemblyPath to run them.");
 void Advance(
     PinLockEngine e,
     float depth,

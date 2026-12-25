@@ -329,7 +329,10 @@ public sealed partial class SignalsView
         Label(body, LocalizedText.Get("SkillsExtended.SignalsView.Skin.ReusableFieldReceiver"), 930, 851, 364, 28, 13);
         for (var i = 0; i < 7; i++)
             Bar(body, "Speaker grille", 644 + i * 13, 857, 5, 23, Color.black);
-        Control(body, LocalizedText.Get("SkillsExtended.SignalsView.Skin.ExitEsc"), 1330, 404, 62, 82, Close, out _);
+        Control(body, LocalizedText.Get("SkillsExtended.SignalsView.Skin.ExitEsc"), 1322, 404, 78, 82, Close, out var exit);
+        exit.fontSizeMin = 10;
+        exit.fontSizeMax = exit.fontSize;
+        exit.enableAutoSizing = true;
 
         _heading = Label(screen, LocalizedText.Get("SkillsExtended.SignalsView.Skin.SignalsReceiver"), 24, 12, 770, 32, 25, true);
         _mode = Label(screen, "", 810, 14, 342, 28, 13);

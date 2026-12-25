@@ -1,6 +1,9 @@
 ﻿<Project>
   <PropertyGroup>
-    <Version>3.1.4</Version>
+    <SkillsExtendedSptTarget>4.1.x</SkillsExtendedSptTarget>
+    <VersionPrefix>4.0.0</VersionPrefix>
+    <FikaVersionPrefix>2.0.0</FikaVersionPrefix>
+    <VersionSuffix>beta.2</VersionSuffix>
     <LangVersion>latest</LangVersion>
     <RootNamespace>SkillsExtended</RootNamespace>
     <DeploySkillsExtended Condition="'$(DeploySkillsExtended)' == ''">true</DeploySkillsExtended>
@@ -21,12 +24,12 @@
     <TarkovPluginsSPTDir Condition="'$(IsSkillsExtendedClient)' == 'true'">$(TarkovPluginsDir)spt\</TarkovPluginsSPTDir>
     <TarkovManagedDir Condition="'$(IsSkillsExtendedClient)' == 'true'">$(TarkovDir)EscapeFromTarkov_Data\Managed\</TarkovManagedDir>
     <TarkovBepInExCoreDir Condition="'$(IsSkillsExtendedClient)' == 'true'">$(TarkovDir)BepInEx\core\</TarkovBepInExCoreDir>
-    <TarkovDumpedAssemblyDir Condition="'$(IsSkillsExtendedClient)' == 'true'">$(TarkovDir)BepInEx\DumpedAssemblies\EscapeFromTarkov\</TarkovDumpedAssemblyDir>
+    <TarkovDumpedAssemblyDir Condition="'$(IsSkillsExtendedClient)' == 'true' And '$(TarkovDumpedAssemblyDir)' == ''">$(TarkovDir)BepInEx\DumpedAssemblies\EscapeFromTarkov\</TarkovDumpedAssemblyDir>
+    <TarkovDumpedAssemblyDir Condition="'$(IsSkillsExtendedClient)' == 'true' And !Exists('$(TarkovDumpedAssemblyDir)Assembly-CSharp.dll') And Exists('$(MSBuildThisFileDirectory)artifacts\references\Assembly-CSharp.dll')">$(MSBuildThisFileDirectory)artifacts\references\</TarkovDumpedAssemblyDir>
     <SkillsExtendedClientDeployDir Condition="'$(IsSkillsExtendedClient)' == 'true'">$(TarkovPluginsDir)SkillsExtended\</SkillsExtendedClientDeployDir>
     <TarkovHeadlessDir Condition="'$(TarkovHeadlessDir)' == ''">F:\SPT 4.1.x - Headless\</TarkovHeadlessDir>
     <SkillsExtendedHeadlessClientDeployDir Condition="'$(IsSkillsExtendedClient)' == 'true'">$([MSBuild]::NormalizeDirectory('$(TarkovHeadlessDir)', 'BepInEx\plugins\SkillsExtended'))</SkillsExtendedHeadlessClientDeployDir>
     <SptModDir Condition="'$(SkillsExtendedProjectType)' == 'Server'">$(TarkovDir)SPT_Runtime\user\mods\SkillsExtended\</SptModDir>
-    <SptServerPackageVersion Condition="'$(SkillsExtendedProjectType)' == 'Server'">4.1.0-pre.202607161908</SptServerPackageVersion>
 
     <DeployClientPlugin Condition="'$(MSBuildProjectName)' == 'SkillsExtended.Client.API' Or '$(MSBuildProjectName)' == 'SkillsExtended.Client.Skills'">true</DeployClientPlugin>
     <DeployCommonDll Condition="'$(MSBuildProjectName)' == 'SkillsExtended.Client.Skills'">true</DeployCommonDll>

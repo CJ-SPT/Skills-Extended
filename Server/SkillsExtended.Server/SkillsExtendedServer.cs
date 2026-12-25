@@ -13,6 +13,7 @@ public class SkillsExtendedServer(
 {
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
+        logger.Info($"Loading Skills Extended {SkillsExtendedInfo.VERSION}");
         foreach (var patch in patches)
         {
             patch.Enable();

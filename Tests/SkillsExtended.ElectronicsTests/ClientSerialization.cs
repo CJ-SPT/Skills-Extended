@@ -17,7 +17,7 @@ internal static class ClientSerialization
                 "Server enum extension missing. Run Run-SerializationChecks.ps1 to prepare the isolated server fixture."
             );
         }
-        var root = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? @"F:\SPT 4.1.x";
+        var root = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? Path.GetFullPath("../..");
         AssemblyLoadContext.Default.Resolving += (_, name) =>
         {
             foreach (
@@ -77,6 +77,7 @@ internal static class ClientSerialization
             if (!nativeWorld.Fields.Any(f => f.Name == name))
                 throw new Exception("Signals native interaction registry changed: " + name);
         var fikaPath = Path.Combine(root, "BepInEx/plugins/Fika/Fika.Core.dll");
+        if (!File.Exists(fikaPath)) fikaPath = "artifacts/references/Fika.Core.dll";
         if (File.Exists(fikaPath))
         {
             using var fika = AssemblyDefinition.ReadAssembly(fikaPath);

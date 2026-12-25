@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace SkillsExtended;
 
-[BepInPlugin(SkillsExtendedInfo.MOD_GUID, "Skills Extended", SkillsExtendedInfo.VERSION)]
+[BepInPlugin(SkillsExtendedInfo.MOD_GUID, "Skills Extended", SkillsExtendedInfo.PLUGIN_VERSION)]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
 public class SkillsExtendedPlugin : BaseUnityPlugin
@@ -48,12 +48,20 @@ public class SkillsExtendedPlugin : BaseUnityPlugin
 
         Log = Logger;
         ConfigManager.RegisterConfig(Config);
-        _patchManager = new PatchManager(this, true);
-        _patchManager.EnablePatches();
         SkillsExtendedInfo.IsFikaPresent = Chainloader.PluginInfos.Keys.Contains("com.fika.core");
         SkillsExtendedInfo.IsFikaHeadless = Chainloader.PluginInfos.Keys.Contains(
             "com.fika.headless"
         );
+        // Other plugins can construct profiles before Start. Load the settings
+        // before the SkillManager constructor patch captures them for the profile.
+        SkillData = Get<SkillsConfig>("/skills-extended/get-skills-config");
+        (SkillData.LevelingSpeed ?? throw new InvalidOperationException("Missing leveling speed configuration.")).Validate();
+        SkillData.Hacking.Validate();
+        SkillData.LockPicking.Validate();
+        SkillData.SignalsIntelligence.Validate();
+        SkillData.NativeSkills.Validate();
+        _patchManager = new PatchManager(this, true);
+        _patchManager.EnablePatches();
         AutomaticCollection.Enable();
 #if DEBUG
         Logger.LogWarning($"PRE RELEASE BUILD OF `{SkillsExtendedInfo.VERSION}` - NO SUPPORT");
@@ -65,12 +73,6 @@ public class SkillsExtendedPlugin : BaseUnityPlugin
     private void Start()
     {
         Keys = Get<KeysData>("/skills-extended/get-keys");
-        SkillData = Get<SkillsConfig>("/skills-extended/get-skills-config");
-        (SkillData.LevelingSpeed ?? throw new InvalidOperationException("Missing leveling speed configuration.")).Validate();
-        SkillData.Hacking.Validate();
-        SkillData.LockPicking.Validate();
-        SkillData.SignalsIntelligence.Validate();
-        SkillData.NativeSkills.Validate();
         if (!SkillsExtendedInfo.IsFikaHeadless)
         {
             EFT.UI.ConsoleScreen.Processor.RegisterCommandGroup<Skills.Hacking.ElectronicsConsoleCommands>();

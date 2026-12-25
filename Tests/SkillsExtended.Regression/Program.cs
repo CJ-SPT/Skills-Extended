@@ -58,11 +58,14 @@ var failures = new List<string>();
 var assertions = 0;
 LevelingClientChecks.Run(Check);
 Run("Headless First Aid and melee initialization", () => FirstAidSpeedChecks.Run(config, Check));
+Run("Raid XP follows the current body and profile", () => RaidXpChecks.Run(Check));
+Run("Weapon updates tolerate inventory and screen changes", () => WeaponUpdateChecks.Run(Check));
 Run(
     "Skill registration preserves unique save and display entries",
     () => SkillListChecks.Run(Check)
 );
 Run("Built-in skill bonus overrides", () => NativeBonusChecks.Run(Check));
+Run("Field Medicine during profile initialization", () => SkillInitializationChecks.Run(Check));
 Run("Hacking cursor and UI event ownership", () => HackingUiInputChecks.Run(Check));
 Run("Skills screen practice settings and launch ownership", () => PracticeChecks.Run(Check));
 Run(
@@ -70,6 +73,7 @@ Run(
     () => SignalsKeyboardChecks.Run(Check)
 );
 Run("Electronic keypad discovery and authority lookup", () => ElectronicsDoorChecks.Run(Check));
+Run("Modified PDA stays out of hands and quick slots", () => PdaQuickSlotChecks.Run(Check));
 Run(
     "Hacking practice never enables player-dependent raid input",
     () =>
@@ -367,6 +371,15 @@ Run(
     () =>
     {
         var manager = Manager();
+        var level = 0;
+        Check(AbstractSkillClassSummaryLevelPatch.Prefix(new Mastering(), ref level),
+            "mastering keeps its native cap");
+        Check(AbstractSkillClassSummaryLevelPatch.Prefix(new Skill(), ref level),
+            "an uninitialized skill keeps its native cap");
+        manager.SkillsExtendedManager.FieldMedicineSkillCap.Value = 0.25f;
+        var skill = new Skill { SkillManager = manager, Level = 50, Buff = 30 };
+        Check(!AbstractSkillClassSummaryLevelPatch.Prefix(skill, ref level) && level == 75,
+            "skill cap comes from its owner even without a local player");
         manager.SkillsExtendedManager.FieldMedicineDurationBonus.Value = 0.25f;
         manager.SkillsExtendedManager.FieldMedicineChanceBonus.Value = 0.2f;
         var template =
@@ -377,10 +390,36 @@ Run(
             };
         var personal = (EFT.HealthSystem.EffectsSettings.StimulatorSettings.StimulatorBuffSettings)
             template.Clone();
+        PersonalBuffPatch.PostFix(null, personal);
+        PersonalBuffPatch.PostFix(new SkillManager(), personal);
+        PersonalBuffPatch.PostFix(manager, null);
+        Equal(100, personal.Duration, "missing player skills leave the injector alone");
         PersonalBuffPatch.PostFix(manager, personal);
         Equal(125, personal.Duration, "personal duration");
         Equal(0.6, personal.Chance, "personal chance");
         Equal(100, template.Duration, "template remains unchanged");
+        var previous = SkillsExtended.Utils.GameUtils.SkillManager;
+        try
+        {
+            SkillsExtended.Utils.GameUtils.SkillManager = manager;
+            var shortView = template;
+            var fullView = template;
+            PersonalBuffStringPatch.Prefix(ref shortView);
+            PersonalBuffFullStringPatch.Prefix(ref fullView);
+            Check(shortView.GetStringValue() == "125" && fullView.GetFullStringValue("t=") == "t=125",
+                "both injector tooltip formats use the same duration as treatment");
+            Equal(0.6, fullView.Chance, "tooltip shows the personal chance");
+            Equal(100, template.Duration, "viewing an injector twice leaves the template unchanged");
+            template.Chance = 0.95f;
+            var highChance = template;
+            PersonalBuffStringPatch.Prefix(ref highChance);
+            Equal(1, highChance.Chance, "displayed and applied probability cannot exceed 100%");
+            template.IsBuff = false;
+            var penalty = template;
+            PersonalBuffStringPatch.Prefix(ref penalty);
+            Check(ReferenceEquals(template, penalty), "negative effects use the native description");
+        }
+        finally { SkillsExtended.Utils.GameUtils.SkillManager = previous; }
         personal.IsBuff = false;
         PersonalBuffPatch.PostFix(manager, personal);
         Equal(125, personal.Duration, "negative effects unchanged");
@@ -490,6 +529,7 @@ Run(
         config.SilentOps.Enabled = true;
     }
 );
+Run("Strength movement and sprint speed", () => StrengthSpeedChecks.Run(Check));
 Run(
     "Strength obstacles, elite entry and exit, and disabled/nonlocal bypass",
     () =>

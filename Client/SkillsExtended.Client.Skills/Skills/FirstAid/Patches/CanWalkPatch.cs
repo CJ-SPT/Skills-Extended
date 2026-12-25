@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using HarmonyLib;
 using SkillsExtended.Skills.LockPicking;
@@ -16,7 +16,7 @@ internal class CanWalkPatch : ModulePatch
     [PatchPostfix]
     public static void PostFix(MovementContext __instance, Player ____player, ref bool __result)
     {
-        if (!____player.IsYourPlayer)
+        if (SkillsExtendedInfo.IsFikaHeadless || !____player || !____player.IsYourPlayer)
             return;
 
         if (LockPickingGame.Current && LockPickingGame.Current.InRaid)
@@ -25,12 +25,8 @@ internal class CanWalkPatch : ModulePatch
             return;
         }
 
-        var skillMgrExt = ____player.Skills.SkillsExtendedManager;
-        var skillData = SkillsExtendedPlugin.SkillData.FirstAid;
-
-        if (!skillData.Enabled)
-            return;
-        if (!skillMgrExt.FirstAidMovementSpeedBuffElite)
+        if (SkillsExtendedPlugin.SkillData?.FirstAid?.Enabled != true
+            || ____player.Profile?.Skills?.SkillsExtendedManager?.FirstAidMovementSpeedBuffElite?.Value != true)
             return;
 
         __result = __instance.ObstacleCollisionFacade.CanMove();

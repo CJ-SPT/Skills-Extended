@@ -3,9 +3,7 @@ using System.Reflection;
 using EFT;
 using EFT.InputSystem;
 using HarmonyLib;
-using SkillsExtended.Config;
 using SPT.Reflection.Patching;
-using UnityEngine;
 
 namespace SkillsExtended.Skills.LockPicking;
 
@@ -20,12 +18,9 @@ public class PickingAxesPatch : ModulePatch
         var view = LockPickingGame.Current;
         if (!view || !view.InRaid || !__instance.Player.IsYourPlayer)
             return true;
-        var moving = __0.Length >= 2 && (Math.Abs(__0[0]) > .01f || Math.Abs(__0[1]) > .01f);
+        // The puzzle reads raw keys. Translated movement can include a rebound
+        // shortcut or a trailing axis after releasing A in toggle mode.
         Array.Clear(__0, 0, __0.Length);
-        // The legacy default tension binding is A, also a movement binding. Do not let
-        // translated gameplay axes cancel the puzzle while its tension key is held.
-        if (moving && !Input.GetKey(ConfigManager.LpMiniGameTurnKey.Value))
-            view.Abort();
         return false;
     }
 }
@@ -45,18 +40,9 @@ public class PickingCommandsPatch : ModulePatch
         var view = LockPickingGame.Current;
         if (!view || !view.InRaid || !__instance.Player.IsYourPlayer)
             return true;
-        if (
-            __0 == ECommand.Escape
-            || (
-                !Input.GetKey(ConfigManager.LpMiniGameTurnKey.Value)
-                && (
-                    __0 == ECommand.Jump
-                    || __0 == ECommand.ToggleSprinting
-                    || __0 == ECommand.ToggleDuck
-                    || __0 == ECommand.ToggleProne
-                )
-            )
-        )
+        // Shift is both fine control and sprint. Only Escape dismisses the
+        // window by command. PickingRuntime still interrupts displacement and hits.
+        if (__0 == ECommand.Escape)
             view.Abort();
         __result = InputNode.ETranslateResult.BlockAll;
         return false;

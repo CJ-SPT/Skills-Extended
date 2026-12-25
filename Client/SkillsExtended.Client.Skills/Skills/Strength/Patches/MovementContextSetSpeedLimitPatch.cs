@@ -14,12 +14,13 @@ public class MovementContextSetSpeedLimitPatch : ModulePatch
     [PatchPrefix]
     public static bool Prefix(MovementContext __instance, Player ____player)
     {
-        if (!SkillsExtendedPlugin.SkillData.Strength.Enabled || !____player.IsYourPlayer)
+        if (SkillsExtendedInfo.IsFikaHeadless || SkillsExtendedPlugin.SkillData?.Strength?.Enabled != true
+            || !____player || !____player.IsYourPlayer
+            || ____player.Profile?.Skills?.SkillsExtendedManager is not { } skills)
         {
             return true;
         }
 
-        var skills = ____player.Skills.SkillsExtendedManager;
         var conditions = EPhysicalCondition.None;
         var hasSwampSpeedLimit = false;
         foreach (var obstacle in __instance._enteredObstacles)

@@ -5,7 +5,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SkillsExtended.Skills.Signals;
 
-var gameRoot = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? @"F:\SPT 4.1.x";
+var gameRoot = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? Path.GetFullPath("../..");
 AssemblyLoadContext.Default.Resolving += (_, name) =>
 {
     var path = Path.Combine(gameRoot, "EscapeFromTarkov_Data", "Managed", name.Name + ".dll");

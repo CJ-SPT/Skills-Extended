@@ -1,10 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>SkillsExtendedFika</AssemblyName>
-    <Version>1.2.5</Version>
+    <VersionPrefix>$(FikaVersionPrefix)</VersionPrefix>
     <Nullable>enable</Nullable>
     <RootNamespace>SkillsExtendedFika</RootNamespace>
-    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == ''">$(TarkovPluginsDir)Fika\Fika.Core.dll</FikaAssemblyPath>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == '' And Exists('$(TarkovPluginsDir)Fika\Fika.Core.dll')">$(TarkovPluginsDir)Fika\Fika.Core.dll</FikaAssemblyPath>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == ''">$(MSBuildThisFileDirectory)..\..\artifacts\references\Fika.Core.dll</FikaAssemblyPath>
   </PropertyGroup>
 
   <ItemGroup>

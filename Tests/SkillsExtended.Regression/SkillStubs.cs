@@ -1,7 +1,12 @@
 // External skill identifiers and fields used by the source-linked regression tests.
 namespace EFT;
 public enum EBuffId { BearAkSystemsErgo, BearAkSystemsRecoil, BearRawPowerAllTraderCostDec, BearRawPowerPraporTraderCostDec, BearRawPowerQuestRewardExpInc, FieldMedicineChanceBonus, FieldMedicineDurationBonus, FieldMedicineSkillCap, FirstAidHealingSpeed, FirstAidMovementSpeedElite, FirstAidResourceCost, LockpickingForgivenessAngle, LockpickingTimeIncrease, LockpickingUseElite, ScavGenerateAsCultistChance, ShadowConnectionsCultistCircleReturnTimeDec, ShadowConnectionsScavCooldownTimeDec, ShadowConnectionsScavCooldownTimeElite, SilentOpsIncMeleeSpeed, SilentOpsRedVolume, SilentOpsSilencerCostRed, StrengthColliderSpeedBuff, StrengthColliderSpeedBuffElite, UsecArSystemsErgo, UsecArSystemsRecoil, UsecNegotiationRewardMoneyInc, UsecNegotiationsAllTraderCostDec, UsecNegotiationsPeacekeeperTraderCostDec }
-public enum ESkillId { Endurance, Health, Immunity, Metabolism, Strength, StressResistance, Vitality, Lockpicking = 43 }
+public enum ESkillId
+{
+    Endurance, Health, Immunity, Metabolism, Strength, StressResistance, Vitality,
+    ProneMovement = 33, FirstAid = 34, FieldMedicine = 35, SilentOps = 42, Lockpicking = 43,
+    Shadowconnections = 50, BearAksystems = 54, BearRawpower = 56, UsecArsystems = 57, UsecNegotiations = 60
+}
 public partial class SkillManager
 {
     public object BonusController = new();

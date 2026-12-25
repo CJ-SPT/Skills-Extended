@@ -15,14 +15,9 @@ namespace SkillsExtended.Skills.WeaponSkills.Patches;
 
 internal class UpdateWeaponsPatch : ModulePatch
 {
-    // Store an object containing the weapons original stats.
     private static readonly Dictionary<string, OrigWeaponValues> UsecOriginalWeaponValues = [];
-    private static readonly Dictionary<string, int> UsecWeaponInstanceIds = [];
-
     private static readonly Dictionary<string, OrigWeaponValues> EasternOriginalWeaponValues = [];
-    private static readonly Dictionary<string, int> EasternWeaponInstanceIds = [];
-
-    private static SkillManager SkillManager => GameUtils.GetSkillManager();
+    private static int _screenVersion;
 
     protected override MethodBase GetTargetMethod()
     {
@@ -32,166 +27,74 @@ internal class UpdateWeaponsPatch : ModulePatch
     [PatchPrefix]
     public static void Prefix(EEftScreenType eftScreenType)
     {
+        var version = ++_screenVersion;
         if (SkillsExtendedPlugin.SkillData.NatoWeapons.Enabled)
-        {
-            UsecWeaponInstanceIds.Clear();
-
-            StaticManager.BeginCoroutine(UpdateUsecWeapons());
-        }
-
+            StaticManager.BeginCoroutine(UpdateWeapons(version, nato: true));
         if (SkillsExtendedPlugin.SkillData.EasternWeapons.Enabled)
-        {
-            EasternWeaponInstanceIds.Clear();
-
-            StaticManager.BeginCoroutine(UpdateEasternWeapons());
-        }
+            StaticManager.BeginCoroutine(UpdateWeapons(version, nato: false));
     }
 
-    private static IEnumerator UpdateUsecWeapons()
+    private static IEnumerator UpdateWeapons(int version, bool nato)
     {
-        if (SkillManager is null)
-        {
+        if (version != _screenVersion)
             yield break;
-        }
 
-        var natoWeapons = SkillsExtendedPlugin.SkillData.NatoWeapons;
+        var manager = GameUtils.GetSkillManager();
+        if (manager?.SkillsExtendedManager is not { } extended)
+            yield break;
 
         var side = GameUtils.IsScav() ? EPlayerSide.Savage : EPlayerSide.Usec;
+        var inventory = GameUtils.GetProfile(side)?.Inventory;
+        if (inventory?.AllRealPlayerItems is not { } items)
+            yield break;
 
-        var weapons = GameUtils
-            .GetProfile(side)!
-            .Inventory.AllRealPlayerItems.Where(x => natoWeapons.Weapons.Contains(x.TemplateId));
+        var config = SkillsExtendedPlugin.SkillData;
+        var family = nato ? config.NatoWeapons : config.EasternWeapons;
+        var originals = nato ? UsecOriginalWeaponValues : EasternOriginalWeaponValues;
+        var ergo = nato ? extended.UsecArSystemsErgoBuff : extended.BearAkSystemsErgoBuff;
+        var recoil = nato ? extended.UsecArSystemsRecoilBuff : extended.BearAkSystemsRecoilBuff;
 
+        // Trades and stash moves can mutate the live inventory between frames.
+        // Finish enumerating it before the first yield and keep deduplication local.
+        var weapons = items
+            .Where(item => item != null && family.Weapons.Contains(item.TemplateId))
+            .ToArray();
+        var seen = new HashSet<string>();
         foreach (var item in weapons)
         {
-            if (item is not Weapon weapon)
+            if (version != _screenVersion || manager != GameUtils.GetSkillManager()
+                || inventory != GameUtils.GetProfile(side)?.Inventory)
+                yield break;
+
+            if (item is not Weapon weapon
+                || weapon.Template is not { } template || !seen.Add(item.Id))
                 continue;
 
-            // Store the weapons original values
-            if (!UsecOriginalWeaponValues.ContainsKey(weapon.TemplateId))
+            if (!originals.TryGetValue(item.TemplateId, out var original))
             {
-                var origVals = new OrigWeaponValues
+                original = new OrigWeaponValues
                 {
-                    ergo = weapon.Template.Ergonomics,
-                    weaponUp = weapon.Template.RecoilForceUp,
-                    weaponBack = weapon.Template.RecoilForceBack,
+                    ergo = template.Ergonomics,
+                    weaponUp = template.RecoilForceUp,
+                    weaponBack = template.RecoilForceBack,
                 };
-
+                originals.Add(item.TemplateId, original);
 #if DEBUG
                 SkillsExtendedPlugin.Log.LogDebug(
-                    $"original {weapon.LocalizedName()} ergo: {weapon.Template.Ergonomics}, up {weapon.Template.RecoilForceUp}, back {weapon.Template.RecoilForceBack}"
+                    $"original {weapon.LocalizedName()} ergo: {template.Ergonomics}, up {template.RecoilForceUp}, back {template.RecoilForceBack}"
                 );
 #endif
-                UsecOriginalWeaponValues.Add(item.TemplateId, origVals);
             }
 
-            //Skip instances of the weapon that are already adjusted at this level.
-            if (UsecWeaponInstanceIds.ContainsKey(item.Id))
-            {
-                if (
-                    UsecWeaponInstanceIds[item.Id]
-                    == GameUtils.GetSkillManager()!.UsecArsystems.Level
-                )
-                {
-                    continue;
-                }
-
-                UsecWeaponInstanceIds.Remove(item.Id);
-            }
-
-            var skillMgrExt = SkillManager.SkillsExtendedManager;
-
-            weapon.Template.Ergonomics =
-                UsecOriginalWeaponValues[item.TemplateId].ergo
-                * (1 + skillMgrExt.UsecArSystemsErgoBuff);
-            weapon.Template.RecoilForceUp =
-                UsecOriginalWeaponValues[item.TemplateId].weaponUp
-                * (1 - skillMgrExt.UsecArSystemsRecoilBuff);
-            weapon.Template.RecoilForceBack =
-                UsecOriginalWeaponValues[item.TemplateId].weaponBack
-                * (1 - skillMgrExt.UsecArSystemsRecoilBuff);
+            template.Ergonomics = original.ergo * (1 + ergo);
+            template.RecoilForceUp = original.weaponUp * (1 - recoil);
+            template.RecoilForceBack = original.weaponBack * (1 - recoil);
 
 #if DEBUG
             SkillsExtendedPlugin.Log.LogDebug(
-                $"New {weapon.LocalizedName()} ergo: {weapon.Template.Ergonomics}, up {weapon.Template.RecoilForceUp}, back {weapon.Template.RecoilForceBack}"
+                $"New {weapon.LocalizedName()} ergo: {template.Ergonomics}, up {template.RecoilForceUp}, back {template.RecoilForceBack}"
             );
 #endif
-            UsecWeaponInstanceIds.Add(item.Id, GameUtils.GetSkillManager()!.UsecArsystems.Level);
-
-            yield return null;
-        }
-    }
-
-    private static IEnumerator UpdateEasternWeapons()
-    {
-        if (SkillManager == null)
-        {
-            yield break;
-        }
-
-        var easternWeapons = SkillsExtendedPlugin.SkillData.EasternWeapons;
-
-        var side = GameUtils.IsScav() ? EPlayerSide.Savage : EPlayerSide.Usec;
-
-        var weapons = GameUtils
-            .GetProfile(side)!
-            .Inventory.AllRealPlayerItems.Where(x => easternWeapons.Weapons.Contains(x.TemplateId));
-
-        foreach (var item in weapons)
-        {
-            if (item is not Weapon weapon)
-            {
-                continue;
-            }
-
-            // Store the weapons original values
-            if (!EasternOriginalWeaponValues.ContainsKey(item.TemplateId))
-            {
-                var origVals = new OrigWeaponValues
-                {
-                    ergo = weapon.Template.Ergonomics,
-                    weaponUp = weapon.Template.RecoilForceUp,
-                    weaponBack = weapon.Template.RecoilForceBack,
-                };
-
-#if DEBUG
-                SkillsExtendedPlugin.Log.LogDebug(
-                    $"original {weapon.LocalizedName()} ergo: {weapon.Template.Ergonomics}, up {weapon.Template.RecoilForceUp}, back {weapon.Template.RecoilForceBack}"
-                );
-#endif
-                EasternOriginalWeaponValues.Add(item.TemplateId, origVals);
-            }
-
-            //Skip instances of the weapon that are already adjusted at this level.
-            if (EasternWeaponInstanceIds.ContainsKey(item.Id))
-            {
-                if (EasternWeaponInstanceIds[item.Id] == SkillManager.BearAksystems.Level)
-                {
-                    continue;
-                }
-
-                EasternWeaponInstanceIds.Remove(item.Id);
-            }
-
-            var skillMgrExt = SkillManager.SkillsExtendedManager;
-
-            weapon.Template.Ergonomics =
-                EasternOriginalWeaponValues[item.TemplateId].ergo
-                * (1 + skillMgrExt.BearAkSystemsErgoBuff);
-            weapon.Template.RecoilForceUp =
-                EasternOriginalWeaponValues[item.TemplateId].weaponUp
-                * (1 - skillMgrExt.BearAkSystemsRecoilBuff);
-            weapon.Template.RecoilForceBack =
-                EasternOriginalWeaponValues[item.TemplateId].weaponBack
-                * (1 - skillMgrExt.BearAkSystemsRecoilBuff);
-
-#if DEBUG
-            SkillsExtendedPlugin.Log.LogDebug(
-                $"New {weapon.LocalizedName()} ergo: {weapon.Template.Ergonomics}, up {weapon.Template.RecoilForceUp}, back {weapon.Template.RecoilForceBack}"
-            );
-#endif
-            EasternWeaponInstanceIds.Add(item.Id, SkillManager.BearAksystems.Level);
-
             yield return null;
         }
     }

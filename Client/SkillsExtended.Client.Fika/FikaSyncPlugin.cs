@@ -8,8 +8,8 @@ using SkillsExtended;
 
 namespace SkillsExtendedFika;
 
-[BepInPlugin("com.cj.SkillsExtendedFika", "Skills Extended Fika","1.2.5")]
-[BepInDependency(SkillsExtendedInfo.MOD_GUID, SkillsExtendedInfo.VERSION)]
+[BepInPlugin("com.cj.SkillsExtendedFika", "Skills Extended Fika", SkillsExtendedInfo.FIKA_PLUGIN_VERSION)]
+[BepInDependency(SkillsExtendedInfo.MOD_GUID, SkillsExtendedInfo.PLUGIN_VERSION)]
 [BepInDependency("com.fika.core", "2.4.3")]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
 public class FikaSyncPlugin : BaseUnityPlugin
@@ -28,8 +28,7 @@ public class FikaSyncPlugin : BaseUnityPlugin
         SkillsExtendedInfo.SyncPluginPresent = true;
         ElectronicsFikaBridge.Initialize();
         SignalsFikaBridge.Initialize();
-        if (SkillsExtendedInfo.IsFikaHeadless)
-            new SignalsHeadlessLootPatch().Enable();
+        SignalsHeadlessLootPatch.EnableIfHeadless();
         LockPickingFikaBridge.Initialize();
         // Run after the bridges have released sessions using the departing actor.
         FikaEventDispatcher.SubscribeEvent<PeerDisconnectedEvent>(e =>

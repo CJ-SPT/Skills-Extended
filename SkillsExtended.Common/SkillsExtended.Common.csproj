@@ -5,4 +5,22 @@
     <LangVersion>default</LangVersion>
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="../Server/SkillsExtended.Server/Resources/Locales/en.json" LogicalName="SkillsExtended.Locales.en.json" /></ItemGroup>
+  <!-- BepInEx 5 parses plugin and dependency versions with System.Version.
+       Keep prerelease suffixes in the server, UI, assemblies and ZIPs. -->
+  <Target Name="GenerateReleaseVersions" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_VersionSource>$(IntermediateOutputPath)SkillsExtendedInfo.g.cs</_VersionSource>
+    </PropertyGroup>
+    <ItemGroup>
+      <Compile Include="$(_VersionSource)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_VersionSource)" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace SkillsExtended%3B
+public static partial class SkillsExtendedInfo
+{
+    public const string VERSION = &quot;$(Version)&quot;%3B
+    public const string PLUGIN_VERSION = &quot;$(VersionPrefix)&quot;%3B
+    public const string FIKA_PLUGIN_VERSION = &quot;$(FikaVersionPrefix)&quot;%3B
+}" />
+  </Target>
 </Project>

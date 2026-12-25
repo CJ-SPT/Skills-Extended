@@ -2,8 +2,10 @@ using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using EFT;
+using Fika.Core.Main.Utils;
 using HarmonyLib;
 using JsonType;
+using SkillsExtended;
 using SkillsExtended.Skills.Signals;
 using SPT.Reflection.Patching;
 
@@ -13,6 +15,15 @@ namespace SkillsExtendedFika;
 internal sealed class SignalsHeadlessLootPatch : ModulePatch
 {
     private static PropertyInfo _world = null!;
+
+    internal static void EnableIfHeadless()
+    {
+        // The headless game can be running even if plugin registration failed.
+        // Only the local headless process owns its LoadLoot hook.
+        SkillsExtendedInfo.IsFikaHeadless |= FikaBackendUtils.IsHeadless;
+        if (SkillsExtendedInfo.IsFikaHeadless)
+            new SignalsHeadlessLootPatch().Enable();
+    }
 
     protected override MethodBase GetTargetMethod()
     {

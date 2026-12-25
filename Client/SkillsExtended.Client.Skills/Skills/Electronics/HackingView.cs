@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.Console.Core;
-using EFT.UI;
 using SkillsExtended.Hacking;
 using SkillsExtended.Hacking.UI;
 using TMPro;
@@ -213,7 +212,7 @@ public sealed class HackingView : MonoBehaviour
 
         try
         {
-            FindObjectOfType<ConsoleScreen>()?.SetVisible(false);
+            Utils.GameUtils.HideConsole();
             var view = Create(true);
             view._level = level;
             view._seed = unchecked((uint)seed);

@@ -24,6 +24,9 @@ internal class BuffIconShowPatch : ModulePatch
     [PatchPostfix]
     public static void Postfix(BuffIcon __instance, SkillManager.Buff buff, Image ____icon)
     {
+        if (!____icon || buff == null)
+            return;
+
         if ((int)buff.Id >= 1031 && (int)buff.Id <= 1033)
         {
             ____icon.sprite = Signals.SignalsAssets.Icon();
@@ -120,6 +123,7 @@ internal class BuffIconShowPatch : ModulePatch
                 );
                 break;
             case EBuffId.StrengthColliderSpeedBuff:
+            case EBuffId.StrengthColliderSpeedBuffElite:
                 ____icon.sprite = staticIcons.BuffIdSprites.GetValueOrDefault(
                     EBuffId.StrengthBuffSprintSpeedInc
                 );

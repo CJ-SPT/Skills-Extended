@@ -11,7 +11,7 @@ namespace SkillsExtendedFika;
 [AttributeUsage(AttributeTargets.Assembly)]
 public abstract class VersionChecker : Attribute
 {
-    public static bool CheckEftVersion(ManualLogSource logger, ConfigFile config = null)
+    public static bool CheckEftVersion(ManualLogSource logger, ConfigFile? config = null)
     {
         var currentVersion = FileVersionInfo.GetVersionInfo(BepInEx.Paths.ExecutablePath).FilePrivatePart;
         if (currentVersion == SkillsExtendedInfo.TARKOV_VERSION)

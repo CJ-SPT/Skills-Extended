@@ -325,7 +325,7 @@ public class SkillsExtendedManager(SkillManager skillManager, SkillsConfig skill
         injectorBuff.Duration *= 1f + FieldMedicineDurationBonus;
         if (!injectorBuff.Chance.ApproxEquals(1f))
         {
-            injectorBuff.Chance *= 1f + FieldMedicineChanceBonus;
+            injectorBuff.Chance = System.Math.Min(1f, injectorBuff.Chance * (1f + FieldMedicineChanceBonus));
         }
     }
 }

@@ -5,6 +5,7 @@
     <DeploySkillsExtended>false</DeploySkillsExtended><PackageSkillsExtended>false</PackageSkillsExtended>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Helpers/ConfigurationJson.cs" Link="ConfigurationJson.cs" />
     <ProjectReference Include="../../SkillsExtended.Common/SkillsExtended.Common.csproj" />
     <ProjectReference Include="../../Server/SkillsExtended.Server/SkillsExtended.Server.csproj" />

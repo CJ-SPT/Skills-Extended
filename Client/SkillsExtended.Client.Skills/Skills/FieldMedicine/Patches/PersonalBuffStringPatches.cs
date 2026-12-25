@@ -1,32 +1,37 @@
-﻿using System.Reflection;
-using EFT.HealthSystem;
+using System.Reflection;
 using HarmonyLib;
 using SkillsExtended.Utils;
 using SPT.Reflection.Patching;
+using BuffSettings = EFT.HealthSystem.EffectsSettings.StimulatorSettings.StimulatorBuffSettings;
 
 namespace SkillsExtended.Skills.FieldMedicine.Patches;
 
-internal class PersonalBuffFullStringPatch : ModulePatch
+internal class PersonalBuffStringPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod()
-    {
-        return AccessTools.Method(
-            typeof(EffectsSettings.StimulatorSettings.StimulatorBuffSettings),
-            nameof(EffectsSettings.StimulatorSettings.StimulatorBuffSettings.GetStringValue)
-        );
-    }
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.Method(typeof(BuffSettings), nameof(BuffSettings.GetStringValue));
 
     [PatchPrefix]
-    public static void Prefix(EffectsSettings.StimulatorSettings.StimulatorBuffSettings __instance)
+    public static void Prefix(ref BuffSettings __instance)
     {
-        if (!SkillsExtendedPlugin.SkillData.FieldMedicine.Enabled)
-        {
+        if (SkillsExtendedPlugin.SkillData?.FieldMedicine?.Enabled != true || __instance?.IsBuff != true
+            || GameUtils.GetSkillManager()?.SkillsExtendedManager is not { } manager
+            || __instance.Clone() is not BuffSettings personal)
             return;
-        }
 
-        var skillManager = GameUtils.GetSkillManager()?.SkillsExtendedManager;
-        skillManager?.AdjustStimulatorBuff(
-            (EffectsSettings.StimulatorSettings.StimulatorBuffSettings)__instance.Clone()
-        );
+        // Give the native formatter the adjusted copy for this call only.
+        // Item attributes reuse the global settings across players and views.
+        manager.AdjustStimulatorBuff(personal);
+        __instance = personal;
     }
+}
+
+internal class PersonalBuffFullStringPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.Method(typeof(BuffSettings), nameof(BuffSettings.GetFullStringValue));
+
+    [PatchPrefix]
+    public static void Prefix(ref BuffSettings __instance) =>
+        PersonalBuffStringPatch.Prefix(ref __instance);
 }

@@ -613,10 +613,16 @@ var profile = new PmcData
     },
 };
 HackingProfile.Ensure(profile);
+var initialized = profile.Skills.Common;
+var lockPicking = initialized.Single(s => s.Id == SkillTypes.Lockpicking);
+Check(lockPicking.Progress == 0, "new PMC has an editable level-zero Lock Picking entry");
+lockPicking.Progress = 1000;
 HackingProfile.Ensure(profile);
 Check(
-    profile.Skills.Common.Count() == 3 && profile.Skills.Common.Count(s => (int)s.Id == 201) == 1,
-    "both custom skills initialized once"
+    ReferenceEquals(initialized, profile.Skills.Common)
+        && initialized.Select(s => s.Id).Distinct().Count() == 13
+        && initialized.Count() == 13,
+    "all twelve extended skill entries initialized once without replacing live editor bindings"
 );
 var electronics = profile.Skills.Common.Single(s => (int)s.Id == 200);
 electronics.Progress = 321;
@@ -629,6 +635,7 @@ var roundtrip = JsonSerializer.Deserialize<PmcData>(Json(profile));
 Check(
     roundtrip.Skills.Common.Single(s => (int)s.Id == 200).Progress == 321
         && roundtrip.Skills.Common.Single(s => (int)s.Id == 201).Progress == 417
+        && roundtrip.Skills.Common.Single(s => s.Id == SkillTypes.Lockpicking).Progress == 1000
         && roundtrip.Skills.Common.Single(s => s.Id == SkillTypes.Strength).Progress == 123,
     "actual server model roundtrip"
 );

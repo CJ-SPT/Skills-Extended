@@ -18,7 +18,7 @@
          Preserve BETA's project mappings, but label archives with the solution configuration. -->
     <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
              Targets="PackageSkillsExtendedMod"
-             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework);SkillsExtendedPackageConfiguration=$(Configuration);SkillsExtendedPackageOutputDir=$(SkillsExtendedPackageOutputDir)"
+             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework);SkillsExtendedPackageConfiguration=$(SkillsExtendedPackageConfiguration);SkillsExtendedPackageOutputDir=$(SkillsExtendedPackageOutputDir)"
              RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)" />
   </Target>
 </Project>

@@ -128,10 +128,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright")
                 }
                 if (file === "signals-intelligence.html") {
                     const locations = page.getByRole("region", { name: /^Cache locations/ });
-                    assert.equal(await locations.locator(".se-location-map").count(), 2);
-                    assert.equal(await locations.locator(".se-location-row").count(), 24);
-                    assert.equal(await locations.getByRole("region", { name: "Customs cache locations", exact: true }).locator(".se-location-row").count(), 12);
-                    assert.equal(await locations.getByRole("region", { name: "Woods cache locations", exact: true }).locator(".se-location-row").count(), 12);
+                    const { Placements } = JSON.parse(fs.readFileSync(path.join(__dirname,
+                        "../../Server/SkillsExtended.Server/Resources/Configs/SkillsConfig.json"), "utf8")).SignalsIntelligence;
+                    assert.equal(await locations.locator(".se-location-map").count(), 11);
+                    assert.equal(await locations.locator(".se-location-row").count(), Placements.length);
+                    for (const map of new Set(Placements.map(p => p.Map))) {
+                        const group = locations.locator(".se-location-map").filter({ has: page.locator(`#location-add-${map}`) });
+                        assert.equal(await group.locator(".se-location-row").count(), Placements.filter(p => p.Map === map).length,
+                            `All shipped ${map} cache locations appear at ${width}`);
+                    }
                     await locations.evaluate(element => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 88));
                     await page.locator(":focus").evaluate(element => element.blur());
                     await page.screenshot({ path: path.join(directory, `locations-${width}.png`) });

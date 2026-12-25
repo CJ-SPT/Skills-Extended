@@ -19,23 +19,21 @@ internal class HealthEffectUseTimePatch : ModulePatch
     [PatchPostfix]
     public static void PostFix(ref float __result, HealthEffectsComponent __instance)
     {
-        var firstAid = SkillsExtendedPlugin.SkillData.FirstAid;
+        // A 25% faster animation takes 80% of the original time. Use the
+        // same multiplier for both clocks so long surgeries stay in sync.
+        __result /= SpeedMultiplier(__instance?.Item);
+    }
 
-        if (!firstAid.Enabled)
-        {
-            return;
-        }
+    internal static float SpeedMultiplier(Item item)
+    {
+        // Dedicated hosts have no local player. Use the inventory owner's skills.
+        if (SkillsExtendedPlugin.SkillData?.FirstAid?.Enabled != true
+            || item?.Owner is not InventoryController inventory
+            || inventory.Profile?.SkillsInfo is not SkillManager skills)
+            return 1f;
 
-        // Headless hosts have no local player. Medical effects belong to the
-        // inventory owner, whose skills also drive the resource-cost patch.
-        if (__instance?.Item?.Owner is not InventoryController inventory
-            || inventory.Profile?.SkillsInfo is not SkillManager skillManager
-            || skillManager.SkillsExtendedManager == null)
-        {
-            return;
-        }
-
-        __result *= 1f - skillManager.SkillsExtendedManager.FirstAidItemSpeedBuff;
+        var bonus = skills.SkillsExtendedManager?.FirstAidItemSpeedBuff?.Value ?? 0f;
+        return float.IsFinite(bonus) && bonus > 0f ? 1f + bonus : 1f;
     }
 }
 
@@ -52,20 +50,6 @@ internal class SpawnPatch : ModulePatch
     [PatchPrefix]
     public static void PreFix(Player.MedsController __instance, ref float animationSpeed)
     {
-        var firstAid = SkillsExtendedPlugin.SkillData.FirstAid;
-
-        if (!firstAid.Enabled)
-        {
-            return;
-        }
-
-        if (__instance?.Item?.Owner is not InventoryController inventory
-            || inventory.Profile?.SkillsInfo is not SkillManager skillManager
-            || skillManager.SkillsExtendedManager == null)
-        {
-            return;
-        }
-
-        animationSpeed *= 1f + skillManager.SkillsExtendedManager.FirstAidItemSpeedBuff;
+        animationSpeed *= HealthEffectUseTimePatch.SpeedMultiplier(__instance?.Item);
     }
 }

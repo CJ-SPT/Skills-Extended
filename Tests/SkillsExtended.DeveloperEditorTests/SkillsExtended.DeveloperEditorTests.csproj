@@ -5,6 +5,7 @@
     <DeploySkillsExtended>false</DeploySkillsExtended><PackageSkillsExtended>false</PackageSkillsExtended>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/DeveloperTools/DeveloperEditorCameraInput.cs" Link="Production/DeveloperEditorCameraInput.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/DeveloperTools/EditorHandleMath.cs" Link="Production/EditorHandleMath.cs" />
     <Compile Include="../../Client/SkillsExtended.Client.Skills/Helpers/AutomaticCollectionPolicy.cs" Link="Production/AutomaticCollectionPolicy.cs" />

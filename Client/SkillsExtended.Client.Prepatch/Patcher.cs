@@ -14,7 +14,7 @@ public static class SkillsExtendedPatcher
 {
     public static IEnumerable<string> TargetDLLs { get; } = ["Assembly-CSharp.dll"];
 
-    private static TypeDefinition _skillManager;
+    private static TypeDefinition _skillManager = null!;
     private static readonly string PatcherPath = Path.GetDirectoryName(
         Assembly.GetExecutingAssembly().Location
     );
@@ -32,7 +32,7 @@ public static class SkillsExtendedPatcher
         if (!File.Exists(PluginPath))
         {
             var result = MessageBoxHelper.Show(
-                @"Could not find BepInEx\plugins\SkillsExtended\SkillsExtended.dll in the plugins folder. Mod is not installed correctly. Exiting.",
+                @"Could not find BepInEx\plugins\SkillsExtended\SkillsExtended.Client.API.dll. Extract the full Skills Extended core ZIP into your SPT folder.",
                 "Skills Extended error.",
                 MessageBoxHelper.MessageBoxType.OK
             );
