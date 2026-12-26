@@ -16,6 +16,23 @@ internal static class ClientSerialization
             );
         }
         var root = Environment.GetEnvironmentVariable("SKILLS_EFT_ROOT") ?? Path.GetFullPath("../..");
+        // Issue 35: another plugin can load managed Newtonsoft.Json before the
+        // IL2CPP proxy. A direct reference then fails during JIT compilation.
+        using var client = AssemblyDefinition.ReadAssembly(
+            Path.Combine(AppContext.BaseDirectory, "SkillsExtended.Client.Skills.dll"));
+        if (client.MainModule.AssemblyReferences.Any(reference => reference.Name == "Newtonsoft.Json"))
+            throw new Exception("The client must resolve the game's JSON types through IL2CPP.");
+
+        using var jsonInterop = AssemblyDefinition.ReadAssembly(
+            Path.Combine(root, "BepInEx/interop/Newtonsoft.Json.dll"));
+        var lookup = jsonInterop.MainModule.GetType("Newtonsoft.Json.Utilities.EnumUtils").Methods
+            .Single(method => method.Name == "GetEnumValuesAndNames" && method.IsStatic);
+        var info = jsonInterop.MainModule.GetType("Newtonsoft.Json.Utilities.EnumInfo");
+        if (lookup.Parameters.Single().ParameterType.FullName != "Il2CppSystem.Type"
+            || lookup.ReturnType.FullName != info.FullName
+            || new[] { "Values", "Names", "ResolvedNames" }.Any(name => !info.Properties.Any(p => p.Name == name)))
+            throw new Exception("The game's Newtonsoft enum cache changed.");
+
         using var original = AssemblyDefinition.ReadAssembly(
             Path.Combine(root, "BepInEx/interop/Assembly-CSharp.dll"));
         var localBase = original.MainModule.GetType("EFT.BaseLocalGame`1");
