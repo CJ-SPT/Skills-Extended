@@ -1,7 +1,7 @@
 [
   {
-    "Version": "4.0.0-beta.2",
-    "ReleaseDate": "December 25, 2026",
+    "Version": "4.0.0",
+    "ReleaseDate": "December 27, 2026",
     "IsLatest": true,
     "Improvements": [
       "Choose the SPT 5.0.x core ZIP and matching optional Fika add-on from the same release.",
@@ -9,6 +9,7 @@
       "Lock Picking tips and the Signals exit label now resize for longer translations."
     ],
     "BugFixes": [
+      "Skill registration and profile loading now work when another mod loads Newtonsoft.Json first.",
       "All 34 custom buffs now display localized descriptions and current values.",
       "The Modified PDA uses the correct shader for EFT build 48982 to fix the pink preview.",
       "First Aid treatment time stays in sync with faster surgery animations. Injector tooltips include your Field Medicine bonuses.",

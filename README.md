@@ -2,9 +2,9 @@
 
 Skills Extended expands skill progression in **SPT** with new activities, additional skill effects, and configurable bonuses. Pick mechanical locks, bypass electronic door security, and track hidden signal caches using a Modified PDA.
 
-**Skills Extended 4.0.0-beta.2** for SPT 5.0.x and EFT 1.3.5.1 (build 48982) · **Optional Fika integration 2.0.0-beta.2**
+**Skills Extended 4.0.0** for SPT 5.0.x and EFT 1.3.5.1 (build 48982) · **Optional Fika integration 2.0.0**
 
-[Read the Beta 2 patch notes and upgrade instructions](docs/patch-notes/4.0.0-beta.2.md).
+[Read the 4.0.0 patch notes and upgrade instructions](docs/patch-notes/4.0.0.md).
 
 ## Features
 
@@ -121,7 +121,7 @@ From the repository root, build the solution with deployment disabled.
 dotnet build 'Skills Extended.sln' -c Release -p:DeploySkillsExtended=false
 ```
 
-Open [release/](release/) for `SkillsExtended-4.0.0-beta.2.zip`. To refresh **both** that file and `SkillsExtendedFika-2.0.0-beta.2.zip`, select **Release-Fika** in Visual Studio or run the following command.
+Open [release/](release/) for `SkillsExtended-4.0.0.zip`. To refresh **both** that file and `SkillsExtendedFika-2.0.0.zip`, select **Release-Fika** in Visual Studio or run the following command.
 
 ```powershell
 dotnet build 'Skills Extended.sln' -c Release-Fika -p:DeploySkillsExtended=false
