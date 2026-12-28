@@ -1,7 +1,7 @@
 [
   {
-    "Version": "4.0.0-beta.2",
-    "ReleaseDate": "December 25, 2026",
+    "Version": "4.0.0",
+    "ReleaseDate": "December 27, 2026",
     "IsLatest": true,
     "Improvements": [
       "Choose the SPT 4.1.x core ZIP and matching optional Fika add-on from the same release.",

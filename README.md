@@ -2,9 +2,9 @@
 
 Skills Extended expands skill progression in **SPT** with new activities, additional skill effects, and configurable bonuses. Pick mechanical locks, bypass electronic door security, and track hidden signal caches using a Modified PDA.
 
-**Skills Extended 4.0.0-beta.2** for SPT 4.1.x and EFT build 40743 · **Optional Fika integration 2.0.0-beta.2**
+**Skills Extended 4.0.0** for SPT 4.1.x and EFT build 40743 · **Optional Fika integration 2.0.0**
 
-[Read the Beta 2 patch notes and upgrade instructions](docs/patch-notes/4.0.0-beta.2.md).
+[Read the 4.0.0 patch notes and upgrade instructions](docs/patch-notes/4.0.0.md).
 
 ## Features
 
