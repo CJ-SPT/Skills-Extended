@@ -20,7 +20,7 @@ namespace SkillsExtended;
 [BepInPlugin(SkillsExtendedInfo.MOD_GUID, "Skills Extended", SkillsExtendedInfo.PLUGIN_VERSION)]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInDependency("com.sptushonka.core", "5.0.0")]
+[BepInDependency("com.sptushonka.core", SkillsExtendedInfo.SPT_VERSION)]
 public sealed class SkillsExtendedPlugin : BasePlugin
 {
     /// <summary>
